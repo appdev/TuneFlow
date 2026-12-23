@@ -9,10 +9,13 @@ import { useI18n } from '@/lang'
 import { useDockInset } from '@/components/common/DockInset'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
 import { useSettingValue } from '@/store/setting/hook'
-import { updateSetting } from '@/core/common'
+import { setNavActiveId, updateSetting } from '@/core/common'
 import { getThemeAppearance } from '@/theme/appearance'
 import settingState from '@/store/setting/state'
 import commonState from '@/store/common/state'
+import PageHeader from '@/components/common/PageHeader'
+import { getHomeBackTarget } from '@/utils/homeNavigation'
+import { SettingPageTitleContext } from './components/Section'
 
 const groups: Array<{ title: string, items: Array<{ id: SettingScreenIds, icon: string }> }> = [
   { title: '外观', items: [{ id: 'basic', icon: 'phone-appearance' }] },
@@ -41,6 +44,10 @@ export default () => {
     setSection(id)
     scroll.current?.scrollTo({ y: 0, animated: false })
   }
+  const goBack = useCallback(() => {
+    if (section !== null) returnToIndex()
+    else setNavActiveId(getHomeBackTarget('nav_setting', commonState.lastNavActiveId))
+  }, [section, returnToIndex])
   useEffect(() => {
     const handleNavigation = (id: string) => {
       if (id === 'nav_setting' && global.lx.settingActiveId !== lastSection.current) {
@@ -52,15 +59,14 @@ export default () => {
     return () => { global.state_event.off('navActiveIdUpdated', handleNavigation) }
   }, [])
   useBackHandler(useCallback(() => {
-    if (commonState.navActiveId !== 'nav_setting' || section === null) return false
-    returnToIndex()
+    if (commonState.navActiveId !== 'nav_setting' || Object.keys(commonState.componentIds).length !== 1) return false
+    goBack()
     return true
-  }, [section, returnToIndex]))
-  return <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: dock + 24 }} keyboardShouldPersistTaps="handled">
-    {section ? <>
-      <Button accessibilityLabel="返回设置目录" style={styles.back} onPress={returnToIndex}><Icon name="chevron-left" rawSize={18} color={theme['q-text-primary']} /><Text size={14} color={theme['q-text-primary']}>设置目录</Text></Button>
-      <Main key={section} />
-    </> : groups.map(group => <View key={group.title} style={styles.group}>
+  }, [goBack]))
+  return <View style={{ flex: 1 }}>
+    <PageHeader title={section ? settingTitle(section, t) : t('nav_setting')} onBack={goBack} />
+    <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: dock + 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    {section ? <SettingPageTitleContext.Provider value={settingTitle(section, t)}><Main key={section} /></SettingPageTitleContext.Provider> : groups.map(group => <View key={group.title} style={styles.group}>
       <Text size={12} color={theme['q-text-secondary']} style={styles.label}>{group.title}</Text>
       {group.title === '外观' ? <View style={styles.appearance}>
         {(['light', 'dark', 'system'] as const).map((value, i) => <Button key={value} accessibilityRole="radio" accessibilityState={{ checked: mode === value }} accessibilityLabel={['浅色', '深色', '跟随系统'][i]} style={[styles.mode, { borderColor: mode === value ? theme['q-accent-text'] : theme['q-outline'] }]} onPress={() => { updateSetting({ 'theme.appearance': value, 'theme.autoByTime': false, 'common.isAutoTheme': false }) }}>
@@ -68,18 +74,23 @@ export default () => {
           <Text size={12} color={theme[mode === value ? 'q-accent-text' : 'q-text-secondary']}>{['浅色', '深色', '跟随系统'][i]}</Text>
         </Button>)}
       </View> : null}
-      {group.items.map(item => <Button key={item.id} accessibilityLabel={settingTitle(item.id, t)} style={[styles.row, { borderBottomColor: theme['q-outline'] }]} onPress={() => { open(item.id) }}>
-        <Icon accessible={false} name={item.icon} rawSize={20} color={theme['q-text-primary']} />
-        <Text style={styles.rowText} size={14} color={theme['q-text-primary']}>{settingTitle(item.id, t)}</Text>
-        <Icon accessible={false} name="chevron-right" rawSize={16} color={theme['q-text-secondary']} />
-      </Button>)}
+      <View style={[styles.card, { backgroundColor: theme['q-surface-raised'] }]}>
+        {group.items.map((item, index) => <Button key={item.id} accessibilityLabel={settingTitle(item.id, t)} style={[styles.row, { borderBottomColor: theme['q-outline'], borderBottomWidth: index === group.items.length - 1 ? 0 : StyleSheet.hairlineWidth }]} onPress={() => { open(item.id) }}>
+          <Icon accessible={false} name={item.icon} rawSize={19} color={theme['q-text-secondary']} />
+          <Text style={styles.rowText} size={14} color={theme['q-text-primary']}>{settingTitle(item.id, t)}</Text>
+          <Icon accessible={false} name="chevron-right" rawSize={15} color={theme['q-text-secondary']} />
+        </Button>)}
+      </View>
     </View>)}
-  </ScrollView>
+    </ScrollView>
+  </View>
 }
 const styles = StyleSheet.create({
-  group: { marginTop: 24 }, label: { marginBottom: 8 },
-  row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  rowText: { flex: 1 }, back: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  group: { marginTop: 20 },
+  label: { marginBottom: 10, paddingLeft: 2 },
+  card: { borderRadius: 16, paddingHorizontal: 14, overflow: 'hidden' },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowText: { flex: 1 },
   appearance: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   mode: { flex: 1, minHeight: 80, alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: 12 },
 })

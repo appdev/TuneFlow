@@ -1,13 +1,11 @@
-import { useTheme } from '@/store/theme/hook'
-import { useMemo, useRef, useState, useImperativeHandle, forwardRef } from 'react'
+import { useRef, useState, useImperativeHandle, forwardRef } from 'react'
 import { Animated, Pressable, type GestureResponderEvent, type PressableProps, type PressableStateCallbackType, type View } from 'react-native'
 import { Q_UI } from '@/theme/ui'
 import { useMotion } from '@/utils/useMotion'
 // import { AppColors } from '@/theme'
 
 
-export interface BtnProps extends PressableProps {
-  ripple?: PressableProps['android_ripple']
+export interface BtnProps extends Omit<PressableProps, 'android_ripple'> {
   onChangeText?: (value: string) => void
   onClearText?: () => void
   /** 独立控件按下时的缩放比例；列表行等大面积按钮不要开启。 */
@@ -65,8 +63,6 @@ const ScalePressable = forwardRef<View, PressableProps & { pressScale: number }>
 })
 
 export default forwardRef<BtnType, BtnProps>(({
-  ripple: propsRipple,
-  android_ripple: propsAndroidRipple,
   disabled,
   children,
   style,
@@ -76,16 +72,7 @@ export default forwardRef<BtnType, BtnProps>(({
   pressScale,
   ...props
 }, ref) => {
-  const theme = useTheme()
   const btnRef = useRef<View>(null)
-  const ripple = useMemo(() => {
-    const configuredRipple = propsRipple !== undefined ? propsRipple : propsAndroidRipple
-    if (configuredRipple === null) return null
-    return {
-      color: theme['c-primary-light-200-alpha-700'],
-      ...(configuredRipple ?? {}),
-    }
-  }, [propsAndroidRipple, propsRipple, theme])
 
   const buttonStyle = (state: PressableStateCallbackType) => [
     typeof style === 'function' ? style(state) : style,
@@ -106,7 +93,6 @@ export default forwardRef<BtnType, BtnProps>(({
   if (pressScale != null && pressScale != 1) {
     return (
       <ScalePressable
-        android_ripple={ripple}
         disabled={disabled}
         hitSlop={hitSlop}
         accessibilityRole={accessibilityRole ?? 'button'}
@@ -114,6 +100,7 @@ export default forwardRef<BtnType, BtnProps>(({
         style={style}
         pressScale={pressScale}
         {...props}
+        android_ripple={undefined}
         ref={btnRef}
       >
         {children}
@@ -123,13 +110,13 @@ export default forwardRef<BtnType, BtnProps>(({
 
   return (
     <Pressable
-      android_ripple={ripple}
       disabled={disabled}
       hitSlop={hitSlop}
       accessibilityRole={accessibilityRole ?? 'button'}
       accessibilityState={resolvedAccessibilityState}
       style={buttonStyle}
       {...props}
+      android_ripple={undefined}
       ref={btnRef}
     >
       {children}

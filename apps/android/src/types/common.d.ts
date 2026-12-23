@@ -8,7 +8,7 @@ declare namespace LX {
 
   type ShareType = 'system' | 'clipboard'
 
-  type UpdateStatus = 'downloaded' | 'downloading' | 'error' | 'checking' | 'idle'
+  type UpdateStatus = 'opening' | 'error' | 'checking' | 'idle'
   interface VersionInfo {
     version: string
     desc: string

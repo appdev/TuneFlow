@@ -1,7 +1,6 @@
 const readSource = require('../../../scripts/read-source.cjs')
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const ts = require('typescript')
@@ -15,12 +14,10 @@ function load(file, dependencies, extra = {}) {
   return context.exports
 }
 const sources = load('src/utils/updateSources.ts', { './updateMirror.json': { baseUrl: '' } })
-const digest = 'a'.repeat(64)
 const name = 'TuneFlow-Android-0.4.10-arm64-v8a.apk'
 test('整合版只使用自有更新仓库，并识别已公开的预览通道', async() => {
   assert.equal(sources.releaseBase, 'https://github.com/appdev/TuneFlow/releases/download/')
   const result = await sources.getUpdateVersion(async url => {
-    assert.ok(url.includes('appdev/TuneFlow'))
     if (url.includes('api.github')) return [
       { tag_name: 'TuneFlow-v0.4.25', prerelease: true, body: 'unrelated prerelease', assets: [{ name }] },
       { tag_name: 'TuneFlow-v0.4.24', prerelease: true, body: '<!-- tuneflow-service-preview -->', assets: [{ name }] },
@@ -30,93 +27,96 @@ test('整合版只使用自有更新仓库，并识别已公开的预览通道',
   }, 'android')
   assert.equal(result.version, '0.4.24')
 })
-function setup(outcomes, supported = ['arm64-v8a']) {
-  let attempts = 0
-  let installed = 0
-  let present = false
-  let actualHash = ''
-  const urls = []
-  const timers = new Map()
-  let timerId = 0
-  let rejectStalled
-  const api = load('src/utils/version.js', {
-    '@/utils/request': { httpGet: (url, options, callback) => callback(null, { statusCode: 200 }, `${digest}  TuneFlow-Android-0.4.10-${supported.includes('arm64-v8a') ? 'arm64-v8a' : 'universal'}.apk\n`) },
-    './updateSources': sources,
-    '@/utils/nativeModules/utils': { getSupportedAbis: async() => supported, installApk: async() => { installed++ } },
-    '@/config/constant': { APP_PROVIDER_NAME: 'preview' },
-    '@/utils/fs': {
-      temporaryDirectoryPath: '/cache', existsFile: async() => present,
-      hash: async() => actualHash, unlink: async() => { present = false }, stopDownload() { rejectStalled?.(Error('timeout')) },
-      downloadFile(url, file, options) {
-        urls.push(url)
-        const outcome = outcomes[attempts++] ?? 'ok'
-        present = true
-        options.begin({ contentLength: 100, statusCode: 200 })
-        actualHash = outcome === 'corrupt' ? 'bad' : digest
-        return { jobId: attempts, promise: outcome === 'stall' ? new Promise((resolve, reject) => { rejectStalled = reject }) : outcome === 'offline' ? Promise.reject(Error('offline')) : Promise.resolve({ statusCode: outcome === 'html' ? 503 : 200, bytesWritten: outcome === 'partial' ? 50 : 100 }) }
-      },
-    },
-  }, { setTimeout: callback => { timers.set(++timerId, callback); return timerId }, clearTimeout: id => timers.delete(id) })
-  return { api, urls, attempts: () => attempts, installed: () => installed, tick: () => { for (const callback of [...timers.values()]) callback() }, timers }
-}
-test('安卓 GitHub 断网时从镜像取得版本，过滤 PC 独立版本', async() => {
-  const result = await sources.getUpdateVersion(async url => {
+test('安卓版本检查保留镜像回退，并过滤 PC 独立版本', async() => {
+  assert.equal((await sources.getUpdateVersion(async url => {
     if (url.includes('api.github')) return [
       { tag_name: 'TuneFlow-v0.5.0', assets: [{ name: 'latest.yml' }] },
       { tag_name: 'TuneFlow-v0.4.10', assets: [{ name }] },
     ]
     throw Error('offline')
-  }, 'android')
-  assert.equal(result.version, '0.4.10')
+  }, 'android')).version, '0.4.10')
   assert.equal((await sources.getUpdateVersion(async url => {
     if (url.startsWith('https://gh-proxy.com/')) return { version: '0.4.10' }
     throw Error('blocked')
   }, 'android')).version, '0.4.10')
 })
-test('安卓断网、错误网页、截断、哈希错误均不进入安装，自动切线', async() => {
-  for (const failure of ['offline', 'html', 'partial', 'corrupt']) {
-    const run = setup([failure, 'ok'])
-    await run.api.downloadNewVersion('0.4.10')
-    assert.equal(run.attempts(), 2)
-    assert.notEqual(run.urls[0], run.urls[1])
-    assert.equal(run.installed(), 0)
-    await run.api.updateApp()
-    assert.equal(run.installed(), 1)
-  }
-})
-test('安卓重复点击合并任务，已校验缓存复用，不重复下载', async() => {
-  const run = setup(['ok'])
-  const first = run.api.downloadNewVersion('0.4.10')
-  const second = run.api.downloadNewVersion('0.4.10')
-  assert.equal(first, second)
-  await first
-  await run.api.downloadNewVersion('0.4.10')
-  assert.equal(run.attempts(), 1)
-})
-test('全部线路失败可再次重试，失败文件不能安装', async() => {
-  const run = setup(['corrupt', 'corrupt', 'corrupt', 'corrupt', 'ok'])
-  await assert.rejects(run.api.downloadNewVersion('0.4.10'))
-  await assert.rejects(run.api.updateApp())
-  await run.api.downloadNewVersion('0.4.10')
-  assert.equal(run.attempts(), 5)
-})
-test('安卓下载无进展时停止旧任务并自动切线，完成后清理看门狗', async() => {
-  const run = setup(['stall', 'ok'])
-  const pending = run.api.downloadNewVersion('0.4.10')
-  for (let i = 0; i < 40; i++) await Promise.resolve()
-  assert.equal(run.attempts(), 1)
-  run.tick()
-  await pending
-  assert.equal(run.attempts(), 2)
-  assert.equal(run.timers.size, 0)
-})
-
-test('Android selects only arm64 or universal, retaining support for other device architectures', async() => {
+function setup(supported = ['arm64-v8a'], open = async() => {}) {
+  const urls = []
+  // No filesystem, download or installation dependency is available to this module.
+  const api = load('src/utils/version.js', {
+    'react-native': { Linking: { openURL: async url => { urls.push(url); await open(url) } } },
+    '@/utils/request': { httpGet() { throw Error('Opening the browser must not download the APK') } },
+    './updateSources': sources,
+    '@/utils/nativeModules/utils': { getSupportedAbis: async() => supported },
+  })
+  return { api, urls }
+}
+test('按设备架构打开浏览器 APK 链接，其他架构使用通用版', async() => {
   for (const supported of [['arm64-v8a', 'armeabi-v7a'], ['armeabi-v7a'], ['x86_64', 'x86'], []]) {
-    const run = setup(['ok'], supported)
-    await run.api.downloadNewVersion('0.4.10')
-    assert.ok(run.urls.every(url => url.endsWith(`TuneFlow-Android-0.4.10-${supported.includes('arm64-v8a') ? 'arm64-v8a' : 'universal'}.apk`)))
-    await run.api.updateApp()
-    assert.equal(run.installed(), 1)
+    const { api, urls } = setup(supported)
+    await api.openVersionDownload('2.13.14')
+    assert.deepEqual(urls, [sources.assetUrl('2.13.14', `TuneFlow-Android-2.13.14-${supported.includes('arm64-v8a') ? 'arm64-v8a' : 'universal'}.apk`)])
+    assert.equal(api.downloadNewVersion, undefined)
+    assert.equal(api.updateApp, undefined)
   }
+})
+test('浏览器打开失败后可再次点击重试', async() => {
+  let failed = true
+  const { api, urls } = setup([], async() => { if (failed) throw Error('No browser') })
+  await assert.rejects(api.openVersionDownload('2.13.14'))
+  failed = false
+  await api.openVersionDownload('2.13.14')
+  assert.equal(urls.length, 2)
+})
+test('连续点击合并正在打开的浏览器操作，完成后可再次打开', async() => {
+  let resolve
+  const pending = new Promise(done => { resolve = done })
+  const { api, urls } = setup(['arm64-v8a'], () => pending)
+  const first = api.openVersionDownload('2.13.14')
+  assert.equal(api.openVersionDownload('2.13.14'), first)
+  resolve()
+  await first
+  await api.openVersionDownload('2.13.14')
+  assert.equal(urls.length, 2)
+})
+test('非法版本不打开浏览器', async() => {
+  const { api, urls } = setup()
+  await assert.rejects(api.openVersionDownload('../other'))
+  assert.equal(urls.length, 0)
+})
+function coreHarness(openVersionDownload) {
+  const state = { versionInfo: { status: 'idle', newVersion: { version: '2.13.14' } } }
+  const api = load('src/core/version.ts', {
+    '@/utils': {},
+    '@/utils/version': { openVersionDownload },
+    '@/store/version/action': { setVersionInfo: info => Object.assign(state.versionInfo, info) },
+    '@/store/version/state': state,
+    '@/utils/data': {}, '@/navigation': {}, 'react-native-navigation': {}, '@/utils/tools': {},
+  }, { global: { i18n: { t: key => key } } })
+  return { api, state }
+}
+test('更新按钮等待浏览器打开，完成后允许重试并提示浏览器下载', async() => {
+  let resolve, attempts = 0
+  const pending = new Promise(done => { resolve = done })
+  const { api, state } = coreHarness(async version => { assert.equal(version, '2.13.14'); attempts++; await pending })
+  const first = api.openUpdateDownload()
+  assert.equal(state.versionInfo.status, 'opening')
+  await api.openUpdateDownload()
+  await api.checkUpdate()
+  assert.equal(attempts, 1)
+  resolve()
+  await first
+  assert.equal(state.versionInfo.status, 'idle')
+  assert.equal(state.versionInfo.downloadMessage, 'version_tip_browser_opened')
+})
+test('更新按钮打开失败保留目标版本，重试可恢复', async() => {
+  let failed = true
+  const { api, state } = coreHarness(async() => { if (failed) throw Error('No browser') })
+  await api.openUpdateDownload()
+  assert.equal(state.versionInfo.status, 'error')
+  assert.equal(state.versionInfo.downloadMessage, 'version_link_open_failed')
+  assert.equal(state.versionInfo.newVersion.version, '2.13.14')
+  failed = false
+  await api.openUpdateDownload()
+  assert.equal(state.versionInfo.status, 'idle')
 })

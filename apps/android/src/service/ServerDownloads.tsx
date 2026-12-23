@@ -6,7 +6,7 @@ import Button from '@/components/common/Button'
 import { useTheme } from '@/store/theme/hook'
 import { useDockInset } from '@/components/common/DockInset'
 import { setNavActiveId } from '@/core/common'
-import { setActiveList } from '@/core/list'
+import { openLibraryList } from '@/core/libraryNavigation'
 import { getWorkspace } from './session'
 import { LIBRARY_ID } from './workspace'
 import { type DownloadDto } from './client'
@@ -43,14 +43,12 @@ export default () => {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const button = (label: string, onPress: () => void, accessibilityLabel = label, secondary = false) => <Button accessibilityLabel={accessibilityLabel} onPress={onPress} style={styles.button}><Text size={13} color={theme[secondary ? 'q-text-secondary' : 'q-accent-text']}>{label}</Text></Button>
   const openLibrary = () => {
-    setActiveList(LIBRARY_ID)
-    setNavActiveId('nav_love')
-    if (phone) requestAnimationFrame(() => { global.app_event.changeLoveListVisible(false) })
+    openLibraryList(LIBRARY_ID, 'download')
   }
   return <View onLayout={event => { setWidth(event.nativeEvent.layout.width) }} style={[styles.page, phone && { paddingHorizontal: 20 }, { paddingBottom: dockInset + 12 }]}>
     <View style={[styles.table, phone && { borderWidth: 0, borderRadius: 0 }, { borderColor: theme['q-outline'], backgroundColor: theme['q-surface-base'] }]}>
     <View style={styles.toolbar}>
-      <Text size={16} style={styles.heading}>下载</Text><Text size={12} color={theme['q-text-secondary']} style={styles.count}>共 {tasks.length} 个任务</Text>
+      {!phone ? <Text size={16} style={styles.heading}>下载</Text> : null}<Text size={12} color={theme['q-text-secondary']} style={[styles.count, phone && { marginLeft: 0, flex: 1 }]}>共 {tasks.length} 个任务</Text>
       {button('刷新任务', () => { void run(load) })}
       {button('下载设置', () => { global.lx.settingActiveId = 'downloads'; setNavActiveId('nav_setting') })}
     </View>
@@ -68,7 +66,8 @@ export default () => {
         ListEmptyComponent={<Text size={13} color={theme['q-text-secondary']} style={styles.empty}>{loading ? '正在加载任务…' : error ? '暂时无法加载任务，请刷新重试' : '暂无下载任务'}</Text>}
         renderItem={({ item, index }) => {
           const progress = Number.isFinite(item.progress) ? Math.max(0, Math.min(100, Math.round(item.progress))) : 0
-          if (phone) return <View style={{ minHeight: 76, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['q-outline'] }}>
+          if (phone) {
+            return <View style={{ minHeight: 76, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['q-outline'] }}>
             <View style={{ flex: 1, minWidth: 0 }}><ListText numberOfLines={1}>{item.musicInfo.name ?? '未知歌曲'}</ListText><Text size={12} numberOfLines={1} style={{ marginTop: 4 }} color={theme['q-text-secondary']}>{item.musicInfo.singer ?? '未知艺术家'} / {labels[item.status]}</Text>
               {item.status !== 'completed' ? <View accessibilityRole="progressbar" accessibilityLabel={`下载进度：${item.musicInfo.name}`} accessibilityValue={{ min: 0, max: 100, now: progress }} style={[styles.progress, { flex: 0, height: 3, marginTop: 8, backgroundColor: theme['q-outline'] }]}><View style={{ height: '100%', width: `${progress}%`, backgroundColor: theme['q-accent-text'] }} /></View> : null}
               {item.status === 'error' && item.error ? <Text size={11} numberOfLines={2} color={theme['q-text-secondary']}>{item.error}</Text> : null}
@@ -78,6 +77,7 @@ export default () => {
               {button('移除', () => { Alert.alert('移除下载记录？', '已完成的音乐文件会保留。', [{ text: '取消', style: 'cancel' }, { text: '移除', onPress: () => { void run(async() => { await getWorkspace().client.deleteDownload(item.id); await load() }) } }]) }, `移除任务记录：${item.musicInfo.name}`, true)}
             </View>
           </View>
+          }
           return <View style={[styles.row, styles.task, { borderColor: item.status === 'running' ? theme['q-outline'] : 'transparent', borderBottomColor: theme['q-outline'], backgroundColor: item.status === 'running' ? theme['q-surface-tint'] : 'transparent' }]}>
             {showArtist ? <Text size={12} color={theme['q-text-secondary']} style={styles.index}>{index + 1}</Text> : null}
             <View style={styles.song}>

@@ -2,7 +2,6 @@ package cn.toside.music.mobile.utils;
 
 import android.annotation.TargetApi;
 import android.content.Context;
-import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -18,7 +17,6 @@ import android.graphics.Shader;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
@@ -52,16 +50,11 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
   private int[] scratch;
   private boolean glassEnabled = true;
   private boolean dark;
-  private boolean motionEnabled = true;
   private float radius;
   private float blur;
-  private float touchX;
-  private float touchY;
-  private float touchLight;
   private long lastCapture;
   private boolean skipCapture;
   private ViewTreeObserver observer;
-  private ValueAnimator touchAnimator;
 
 
   public GlassView(Context context) {
@@ -80,7 +73,6 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
   public void setSelection(boolean value) { if (selectionEnabled == value) return; selectionEnabled = value; selectionView = null; invalidate(); }
   public void setGlassEnabled(boolean value) { if (glassEnabled == value) return; glassEnabled = value; if (!value) releaseBackdrop(); invalidate(); }
   public void setDark(boolean value) { dark = value; invalidate(); }
-  public void setMotionEnabled(boolean value) { motionEnabled = value; if (touchAnimator != null) touchAnimator.cancel(); touchLight = 0; invalidate(); }
   public void setCorner(float value) { radius = value; updateClip(); invalidateOutline(); invalidate(); }
   public void setBlur(float value) { if (blur == value) return; blur = value; lastCapture = 0; skipCapture = false; invalidate(); }
 
@@ -106,7 +98,6 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
   }
 
   @Override protected void onDetachedFromWindow() {
-    if (touchAnimator != null) touchAnimator.cancel();
     if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
     observer = null;
     selectionView = null;
@@ -232,15 +223,6 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
         Color.argb(dark ? 18 : 48, 255, 255, 255), Color.TRANSPARENT, Color.argb(dark ? 12 : 22, 205, 218, 225),
       }, new float[] {0, 0.52f, 1}, Shader.TileMode.CLAMP));
       canvas.drawRect(bounds, paint);
-      if (touchLight > 0.01f) {
-        paint.setShader(new RadialGradient(touchX, touchY, Math.max(getHeight() * 1.7f, 1), new int[] {
-          Color.TRANSPARENT,
-          Color.argb((int) (touchLight * (dark ? 22 : 36)), dark ? 215 : 74, dark ? 229 : 88, dark ? 236 : 100),
-          Color.argb((int) (touchLight * (dark ? 58 : 100)), 255, 255, 255),
-          Color.TRANSPARENT,
-        }, new float[] {0, 0.3f, 0.56f, 1}, Shader.TileMode.CLAMP));
-        canvas.drawRect(bounds, paint);
-      }
       paint.setShader(new LinearGradient(0, 0, getWidth() * 0.6f, getHeight(), new int[] {
         Color.argb(dark ? 140 : 245, 255, 255, 255), Color.argb(dark ? 45 : 90, 170, 183, 191), Color.argb(dark ? 85 : 205, 255, 255, 255),
       }, null, Shader.TileMode.CLAMP));
@@ -285,14 +267,6 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
         float bend = distance <= 0 ? depth * (float) Math.sin(t * Math.PI) : 0;
         float sampleX = x - Math.signum(px) * nx * bend;
         float sampleY = y - Math.signum(py) * ny * bend;
-        if (touchLight > 0.01f) {
-          float dx = x - touchX, dy = y - touchY;
-          float touchDistance = (float) Math.hypot(dx, dy);
-          float reach = Math.max(getHeight() * 1.5f, 1);
-          float ripple = (float) Math.exp(-touchDistance * touchDistance / (reach * reach)) * touchLight * 8 * getResources().getDisplayMetrics().density;
-          sampleX += dx / Math.max(touchDistance, 1) * ripple;
-          sampleY += dy / Math.max(touchDistance, 1) * ripple;
-        }
         lensMesh[offset++] = sampleX;
         lensMesh[offset++] = sampleY;
       }
@@ -351,8 +325,7 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
     try {
       if (lensShader == null) lensShader = new LensShader(lensBackdrop);
       else lensShader.setImage(lensBackdrop);
-      lensShader.draw(canvas, paint, rect, backdropPad, SCALE, corner, depth,
-        touchX, touchY, surface ? touchLight : 0, getHeight() * 1.5f, dark, surface,
+      lensShader.draw(canvas, paint, rect, backdropPad, SCALE, corner, depth, dark, surface,
         surface ? null : selectionClip);
       return true;
     } catch (RuntimeException error) {
@@ -370,11 +343,8 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
       "uniform float2 rectStart;\n" +
       "uniform float2 rectSize;\n" +
       "uniform float2 sampleInfo;\n" +
-      "uniform float2 touchPoint;\n" +
       "uniform float corner;\n" +
       "uniform float bend;\n" +
-      "uniform float touchStrength;\n" +
-      "uniform float touchRadius;\n" +
       "uniform float darkMode;\n" +
       "uniform float surfaceMode;\n" +
       "half4 main(float2 p) {\n" +
@@ -384,15 +354,12 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
       "  float2 normal = sign(relative) * max(q, 0.0) / max(length(max(q, 0.0)), 0.001);\n" +
       "  float edge = clamp(-distance / max(corner * 0.72, 1.0), 0.0, 1.0);\n" +
       "  float warp = sin(edge * 3.14159265) * bend;\n" +
-      "  float2 touchDelta = p - touchPoint;\n" +
-      "  float touchDistance = length(touchDelta);\n" +
-      "  float ripple = exp(-touchDistance * touchDistance / max(touchRadius * touchRadius, 1.0)) * touchStrength * bend * 0.65;\n" +
-      "  float2 samplePoint = p - normal * warp + touchDelta / max(touchDistance, 1.0) * ripple;\n" +
+      "  float2 samplePoint = p - normal * warp;\n" +
       "  half4 color = image.eval((samplePoint + sampleInfo.x) / sampleInfo.y);\n" +
       "  float luma = dot(color.rgb, half3(0.2126, 0.7152, 0.0722));\n" +
       "  color.rgb = darkMode > 0.5 ? max(color.rgb - half3(max(luma - 0.26, 0.0)), half3(0.0)) : min(color.rgb + half3(max((surfaceMode > 0.5 ? 0.60 : 0.67) - luma, 0.0)), half3(1.0));\n" +
       "  float rim = pow(1.0 - edge, 2.0);\n" +
-      "  float gleam = ripple * 0.008 + rim * 0.13;\n" +
+      "  float gleam = rim * 0.13;\n" +
       "  return half4(min(color.rgb + half3(gleam), half3(1.0)), 1.0);\n" +
       "}\n";
     private final RuntimeShader shader = new RuntimeShader(SOURCE);
@@ -409,15 +376,12 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
     }
 
     void draw(Canvas canvas, Paint paint, RectF rect, float pad, float scale, float corner, float bend,
-      float touchX, float touchY, float touchStrength, float touchRadius, boolean dark, boolean surface, Path shape) {
+      boolean dark, boolean surface, Path shape) {
       shader.setFloatUniform("rectStart", rect.left, rect.top);
       shader.setFloatUniform("rectSize", rect.width(), rect.height());
       shader.setFloatUniform("sampleInfo", pad, scale);
-      shader.setFloatUniform("touchPoint", touchX, touchY);
       shader.setFloatUniform("corner", corner);
       shader.setFloatUniform("bend", bend);
-      shader.setFloatUniform("touchStrength", touchStrength);
-      shader.setFloatUniform("touchRadius", touchRadius);
       shader.setFloatUniform("darkMode", dark ? 1 : 0);
       shader.setFloatUniform("surfaceMode", surface ? 1 : 0);
       paint.setShader(shader);
@@ -428,21 +392,4 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
     }
   }
 
-  @Override public boolean dispatchTouchEvent(MotionEvent event) {
-    if (glassEnabled && motionEnabled) {
-      touchX = event.getX();
-      touchY = event.getY();
-      if (touchAnimator != null) touchAnimator.cancel();
-      if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-        touchAnimator = ValueAnimator.ofFloat(touchLight, 0);
-        touchAnimator.setDuration(380);
-        touchAnimator.addUpdateListener(value -> { touchLight = (float) value.getAnimatedValue(); invalidate(); });
-        touchAnimator.start();
-      } else {
-        touchLight = 1;
-      }
-      invalidate();
-    }
-    return super.dispatchTouchEvent(event);
-  }
 }

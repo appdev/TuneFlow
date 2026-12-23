@@ -8,6 +8,8 @@ import { setNavActiveId } from '@/core/common'
 import { useI18n } from '@/lang'
 import commonState from '@/store/common/state'
 import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
+import PageHeader from '@/components/common/PageHeader'
+import { getHomeBackTarget } from '@/utils/homeNavigation'
 
 const HEADER_CONTENT_HEIGHT = 56
 
@@ -17,6 +19,17 @@ const HeaderContent = () => {
   const activeId = useNavActiveId()
   const t = useI18n()
   const secondary = activeId == 'download' || activeId == 'nav_setting'
+
+  if (phone) {
+    return <PageHeader
+    title={t(activeId == 'nav_love' ? 'mobile_library' : activeId)}
+    onBack={secondary ? () => { setNavActiveId(getHomeBackTarget(activeId, commonState.lastNavActiveId, commonState.downloadOrigin)) } : undefined}
+    actions={<>
+      {activeId != 'nav_search' && <Button accessibilityLabel={t('mobile_search_hint')} style={styles.action} onPress={() => { setNavActiveId('nav_search') }}><Icon accessible={false} name="search-2" rawSize={21} color={theme['q-text-primary']} /></Button>}
+      {activeId != 'nav_setting' && <Button accessibilityLabel={t('nav_setting')} style={styles.action} onPress={() => { global.lx.settingActiveId = 'basic'; setNavActiveId('nav_setting') }}><Icon accessible={false} name="setting" rawSize={21} color={theme['q-text-primary']} /></Button>}
+    </>}
+  />
+  }
 
   return (
     <View

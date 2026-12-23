@@ -121,7 +121,6 @@ export default memo(({ componentId }: { componentId: string }) => {
                 accessibilityLabel={label}
                 accessibilityState={{ selected: active }}
                 style={styles.pageIndicatorItem}
-                ripple={null}
                 onPress={() => { pagerViewRef.current?.setPage(index) }}
               >
                 <PageDot active={active} />

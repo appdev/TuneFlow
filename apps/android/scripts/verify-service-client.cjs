@@ -89,9 +89,9 @@ test('remote core dispatch precedes preferLocal and native SDK; errors never fal
     './online': { getMusicUrl: fail, getMusicPlayUrlInfo: fail, getPicUrl: fail, getLyricInfo: fail },
     './download': {}, './local': {}, './preferLocal': { findLocalPlayback: fail },
     '@/store/setting/state': { setting: { 'player.preferLocal': true } },
-    '@/service/client': { ServiceClient: class { picture = async() => ({ url: '/api/v1/playback/resources/p/picture' }); resourceUrl = value => 'http://one:3124' + value; lyrics = async() => ({ lyric: 'server lyric' }) } },
     '@/service/tracks': { ...adapter, resolveServiceTrack: async(service, quality) => { calls.push([service.endpoint, quality]); if (quality === 'flac') throw new api.ServiceError('TARGET_BLOCKED'); return { url: 'http://one:3124/api/v1/streams/fresh', quality: quality ?? '128k' } } },
   }
+  dependencies['@/service/tracks'].trackClient = () => ({ picture: async() => ({ url: '/api/v1/playback/resources/p/picture' }), resourceUrl: value => 'http://one:3124' + value, lyrics: async() => ({ lyric: 'server lyric' }) })
   const core = load('src/core/music/index.ts', dependencies)
   const track = adapter.toServiceTrack(original, 'http://one:3124')
   assert.equal((await core.getMusicPlayUrlInfo({ musicInfo: track })).url, 'http://one:3124/api/v1/streams/fresh')
@@ -192,6 +192,117 @@ test('native history observes real audio during Q URL-loading guard, samples nat
   assert.equal(calls.filter(call => call[0] === 'playing').length, started)
   appHandlers.get('musicToggled')()
   assert.deepEqual(calls[calls.length - 1], ['end', false])
+})
+
+function mobileRoutes() {
+  const primary = 'https://music.example', lan = 'http://192.168.1.20:3124'
+  const seen = [], events = {}, timers = new Map(), storage = new Map()
+  const state = { primary: 'same', lan: 'same', advertised: lan }
+  const transport = async(url, opts) => {
+    const { origin, pathname } = new URL(url)
+    seen.push([origin, pathname, opts.method])
+    const id = origin === lan ? state.lan : state.primary
+    if (!id) throw Error('offline')
+    if (id === 'pending') return new Promise((resolve, reject) => opts.signal.addEventListener('abort', () => reject(Error('cancelled'))))
+    const data = ({
+      '/api/v1/health': { status: 'ok', lanOrigin: state.advertised, externalOrigin: primary },
+      '/api/v1/catalog/capabilities': { sources: [] },
+      '/api/v1/accounts/status': { serverId: id === 'legacy' ? undefined : id },
+      '/api/v1/events/snapshot': { sequence: 1 },
+      '/api/v1/playlists/default': { tracks: [] },
+      '/api/v1/playlists/love': { tracks: [] },
+    })[pathname] ?? []
+    return { status: 200, ok: true, json: async() => ({ data }) }
+  }
+  const client = load('src/service/client.ts', {}, { fetch: transport })
+  const routes = load('src/service/routes.ts', { './client': client }, { fetch: transport })
+  const tracks = load('src/service/tracks.ts', { './client': client })
+  const workspace = load('src/service/workspace.ts', { './client': client, './tracks': tracks })
+  const emitter = { addListener(name, fn) { events[name] = fn } }
+  const session = load('src/service/session.ts', {
+    './routes': routes, './tracks': tracks, './workspace': workspace,
+    'react-native': { AppState: { addEventListener: emitter.addListener }, DeviceEventEmitter: emitter, NativeModules: { UtilsModule: { watchDefaultNetwork() {} } } },
+    '@react-native-async-storage/async-storage': { getItem: async key => storage.get(key), setItem: async (key, value) => storage.set(key, value) },
+  }, { setTimeout(fn, ms) { timers.set(fn, ms); return fn }, clearTimeout(fn) { timers.delete(fn) } })
+  return { session, state, routes, seen, tracks, storage, primary, lan, events, timers }
+}
+
+test('Android starts once, coalesces network and foreground events, and never schedules polling', async() => {
+  const { session, state, seen, tracks, storage, primary, lan, events, timers } = mobileRoutes()
+  storage.set('qmusic.service.endpoint.v1', primary)
+  await session.loadServiceProfile()
+  session.startServiceSession()
+  session.startServiceSession()
+  await new Promise(setImmediate)
+  assert.equal(session.serviceStatus.activeEndpoint, lan)
+  const workspace = session.getWorkspace()
+  const track = workspace.native({ id: '1', source: 'local' })
+  assert.equal(track.meta.service.endpoint, primary)
+  assert.equal((await tracks.resolveServiceTrack(track.meta.service)).url, lan + '/api/v1/library/tracks/1/stream')
+  assert.equal(timers.size, 0)
+  state.lan = null
+  events.change('background')
+  assert.equal(timers.size, 0)
+  events['service-network-changed']()
+  events.change('active')
+  const retry = tracks.resolveServiceTrack(track.meta.service)
+  assert.deepEqual([...timers.values()], [500])
+  ;[...timers.keys()][0]()
+  await new Promise(setImmediate)
+  assert.equal(session.serviceStatus.activeEndpoint, primary)
+  assert.equal((await retry).url, primary + '/api/v1/library/tracks/1/stream')
+  assert.equal(timers.size, 0)
+  state.lan = 'same'
+  state.primary = null
+  await session.checkService()
+  assert.equal(session.getWorkspace(), workspace)
+  assert.equal(session.serviceStatus.activeEndpoint, lan)
+  assert.equal(storage.get('qmusic.service.endpoint.v1'), primary)
+  await workspace.client.request('/api/v1/playlists', 'POST', {})
+  assert.deepEqual(seen.at(-1), [lan, '/api/v1/playlists', 'POST'])
+  await assert.rejects(workspace.client.request('/api/v1/accounts/tx/session', 'POST', {}))
+  assert.equal(seen.at(-1)[0], primary)
+})
+
+test('Android rejects unrelated or unknown servers, cancels stale checks and preserves a single-address server', async() => {
+  const { session, state, primary, lan, routes, seen } = mobileRoutes()
+  const stop = async() => {}
+  state.lan = 'other'
+  await session.connectService(primary, stop)
+  assert.equal(session.serviceStatus.activeEndpoint, primary)
+  assert.ok(!seen.some(([origin, path]) => origin === lan && path.endsWith('/snapshot')))
+  state.lan = 'pending'
+  const slow = session.checkService()
+  state.lan = 'same'
+  await Promise.all([slow, session.checkService()])
+  assert.equal(session.serviceStatus.activeEndpoint, lan)
+  state.primary = 'other'
+  state.lan = null
+  await session.checkService()
+  assert.equal(session.serviceStatus.connected, false)
+  await assert.rejects(session.getWorkspace().client.playlists())
+  state.primary = 'legacy'
+  state.lan = 'same'
+  const legacy = await routes.selectRoute(primary, routes.readProfile(null), new AbortController().signal)
+  assert.equal(legacy.client.endpoint, primary)
+})
+
+test('Android manual LAN and external addresses survive restart; peer bridge runs only after LAN fails', async() => {
+  const { session, storage, primary, lan, routes, state } = mobileRoutes()
+  state.advertised = ''
+  await session.connectService(lan, async() => {}, { lanOrigin: lan, externalOrigin: primary })
+  const saved = routes.readProfile(storage.get(routes.routeKey(lan)))
+  const signal = new AbortController().signal
+  assert.equal((await routes.selectRoute(lan, saved, signal)).kind, 'lan')
+  state.lan = null
+  assert.equal((await routes.selectRoute(lan, saved, signal)).kind, 'external')
+  const peer = { connect: async (id, cancel) => {
+    assert.equal(id, 'same')
+    assert.equal(cancel, signal)
+    return 'http://127.0.0.1:40100'
+  } }
+  assert.equal((await routes.selectRoute(lan, saved, signal, peer)).kind, 'p2p')
+  await assert.rejects(session.connectService(lan, async() => {}, { lanOrigin: 'file:///bad' }), { code: 'INVALID_SERVER_ADDRESS' })
 })
 
 module.exports = { load, api, adapter }

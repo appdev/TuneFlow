@@ -4,8 +4,8 @@ import { StyleSheet, View } from 'react-native'
 import { Icon } from '@/components/common/Icon'
 import { BorderWidths } from '@/theme'
 import { useTheme } from '@/store/theme/hook'
-import { useActiveListId, useListFetching, useMyList } from '@/store/list/hook'
-import { createStyle } from '@/utils/tools'
+import { useActiveListId, useListFetching, useMusicList, useMyList } from '@/store/list/hook'
+import { createStyle, toast } from '@/utils/tools'
 import { getListPrevSelectId } from '@/utils/data'
 import { setActiveList } from '@/core/list'
 import Text from '@/components/common/Text'
@@ -15,6 +15,8 @@ import Loading from '@/components/common/Loading'
 import { useSettingValue } from '@/store/setting/hook'
 import Button from '@/components/common/Button'
 import IconButton from '@/components/common/IconButton'
+import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
+import { playFromList } from '@/core/player/selection'
 
 export interface ActiveListProps {
   onShowSearchBar: () => void
@@ -26,6 +28,8 @@ export interface ActiveListType {
 
 export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, onScrollToTop }, ref) => {
   const theme = useTheme()
+  const { phone } = useAdaptiveLayout()
+  const musics = useMusicList()
   const currentListId = useActiveListId()
   const lists = useMyList()
   const fetching = useListFetching(currentListId)
@@ -57,18 +61,24 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
   }
 
   useEffect(() => {
+    if (phone) return
     void getListPrevSelectId().then((id) => {
       setActiveList(id)
     })
-  }, [])
+  }, [phone])
 
   return (
     <View
       pointerEvents={visibleBar ? 'auto' : 'none'}
       importantForAccessibility={visibleBar ? 'auto' : 'no-hide-descendants'}
-      style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomColor: theme['q-outline'] }}
+      style={{ ...styles.currentList, ...(phone ? { paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth, height: 56 } : {}), opacity: visibleBar ? 1 : 0, borderBottomColor: theme['q-outline'] }}
     >
-      <Button
+      {phone ? <>
+        <Button accessibilityLabel="播放全部" disabled={!musics.length || fetching} onPress={() => { void playFromList(currentListId, 0).catch(() => { toast(global.i18n.t('load_failed')) }) }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon accessible={false} name="play" rawSize={17} color={theme['q-accent-text']} /><Text size={13} color={theme['q-accent-text']}>播放全部</Text>
+        </Button>
+        <Button accessibilityLabel="回到歌单顶部" onPress={onScrollToTop} style={{ flex: 1, minHeight: 48, justifyContent: 'center', paddingLeft: 12 }}><Text size={12} color={theme['q-text-secondary']}>共 {musics.length} 首</Text></Button>
+      </> : <Button
         accessibilityLabel={currentListName}
         onPress={showList}
         onLongPress={onScrollToTop}
@@ -77,7 +87,7 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
         <Icon accessible={false} style={styles.currentListIcon} color={theme['q-text-secondary']} name="menu" size={17} />
         { fetching ? <Loading color={theme['q-accent-text']} style={styles.loading} /> : null }
         {currentList ? <PlaylistIdentity list={currentList} name={currentListName} /> : <Text style={styles.currentListText} numberOfLines={1} color={theme['q-text-primary']}>{currentListName}</Text>}
-      </Button>
+      </Button>}
       <IconButton
         accessibilityLabel={global.i18n.t('list_search')}
         name="search-2"

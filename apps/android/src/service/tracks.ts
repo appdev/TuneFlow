@@ -4,8 +4,14 @@ export interface ServiceProvenance { endpoint: string, track: TrackDto, streamPa
 export type ServiceTrack = LX.Music.MusicInfoOnline & { meta: LX.Music.MusicInfoOnline['meta'] & { service: ServiceProvenance } }
 const qualities: LX.Quality[] = ['128k', '320k', 'flac', 'flac24bit']
 
+// Restored tracks only carry the stable profile address. Reuse the session's
+// routed client for this profile, never for a different server's history.
+let activeClient: (ServiceClient & { ready?: Promise<void> }) | undefined
+export const bindTrackClient = (client: ServiceClient) => { activeClient = client }
+export const trackClient = (endpoint: string) => activeClient?.endpoint === endpoint ? activeClient : new ServiceClient(endpoint)
+
 export const toServiceTrack = (track: TrackDto, endpoint: string, extra: Partial<ServiceProvenance> = {}): ServiceTrack => {
-  const client = new ServiceClient(endpoint)
+  const client = trackClient(endpoint)
   if (!track.id || !['kw', 'kg', 'tx', 'wy', 'mg', 'local'].includes(track.source ?? '')) throw new ServiceError('INVALID_TRACK')
   const meta = track.meta ?? {}
   const service: ServiceProvenance = { ...extra, endpoint: client.endpoint, track }
@@ -39,7 +45,8 @@ export const isServerLibraryTrack = (track: LX.Music.MusicInfo) => getServicePro
 
 export const resolveServiceTrack = async(service: ServiceProvenance, requestedQuality?: LX.Quality) => {
   const quality = requestedQuality ?? service.playQuality ?? '128k'
-  const client = new ServiceClient(service.endpoint)
+  if (service.endpoint === activeClient?.endpoint) await activeClient.ready
+  const client = trackClient(service.endpoint)
   if (service.streamPath) return { url: client.resourceUrl(service.streamPath), quality }
   const result = await client.resolve(service.track, quality, service.recommendationItemId)
   return { url: client.resourceUrl(result.url), quality: qualities.includes(result.quality as LX.Quality) ? result.quality as LX.Quality : quality }

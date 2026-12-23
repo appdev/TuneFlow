@@ -1,11 +1,11 @@
 import playerState from '@/store/player/state'
-import { getServiceProvenance } from '@/service/tracks'
+import { getServiceProvenance, trackClient } from '@/service/tracks'
 import { ServicePlaybackHistory } from '@/service/history'
 import TrackPlayer, { Event, State } from 'react-native-track-player'
 import BackgroundTimer from 'react-native-background-timer'
 
 export default () => {
-  const history = new ServicePlaybackHistory(() => { console.warn('Service playback history unavailable') })
+  const history = new ServicePlaybackHistory(() => { console.warn('Service playback history unavailable') }, trackClient)
   let observedTrack: LX.Player.PlayMusic | null = null
   let timer: number | null = null
   const clearTimer = () => {

@@ -74,7 +74,7 @@ const Controls = ({ compact, lyricActive, onToggleLyric }: { compact: boolean, l
         accessibilityRole="tab"
         accessibilityLabel={global.i18n.t(lyricActive ? 'play_detail_page_cover' : 'play_detail_page_lyric')}
         accessibilityState={{ selected: lyricActive }}
-        onPress={onToggleLyric} ripple={null}
+        onPress={onToggleLyric}
         style={[styles.lyricToggle, lyricActive && { backgroundColor: theme['q-surface-tint'] }]}
       ><Icon name="lyric-on" rawSize={22} color={theme['q-text-primary']} /></Button> : null}
       <TransportButton icon="menu" label={global.i18n.t('play_queue_title')} size={48} iconSize={22} onPress={() => { queue.current?.show() }} />

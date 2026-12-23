@@ -1,35 +1,46 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useRef, useSyncExternalStore } from 'react'
 import { View } from 'react-native'
 import MyList from './MyList'
-import MusicList from './MusicList'
-import LibraryShortcuts from './LibraryShortcuts'
+import MusicList, { type MusicListType } from './MusicList'
 import Button from '@/components/common/Button'
-import Text from '@/components/common/Text'
 import { Icon } from '@/components/common/Icon'
 import { useTheme } from '@/store/theme/hook'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
 import commonState from '@/store/common/state'
+import PageHeader from '@/components/common/PageHeader'
+import { useActiveListId, useMyList } from '@/store/list/hook'
+import { setNavActiveId } from '@/core/common'
+import { useI18n } from '@/lang'
+
+const subscribe = (update: () => void) => {
+  global.state_event.on('navActiveIdUpdated', update)
+  return () => { global.state_event.off('navActiveIdUpdated', update) }
+}
+const getOrigin = () => commonState.phoneListOrigin
 
 export default () => {
-  const [tracks, setTracks] = useState(false)
+  const origin = useSyncExternalStore(subscribe, getOrigin)
+  const tracks = origin !== null
   const theme = useTheme()
-  useEffect(() => {
-    const show = (visible: boolean) => { if (commonState.navActiveId === 'nav_love') setTracks(!visible) }
-    const jump = () => { setTracks(true) }
-    global.app_event.on('changeLoveListVisible', show)
-    global.app_event.on('jumpListPosition', jump)
-    return () => { global.app_event.off('changeLoveListVisible', show); global.app_event.off('jumpListPosition', jump) }
-  }, [])
+  const t = useI18n()
+  const lists = useMyList()
+  const activeId = useActiveListId()
+  const musicListRef = useRef<MusicListType>(null)
+  const title = activeId === 'love' ? '我喜欢' : activeId === 'service_history' ? '最近播放' : lists.find(list => list.id === activeId)?.name ?? t('mobile_playlists')
+  const goBack = useCallback(() => {
+    if (origin && !musicListRef.current?.goBack()) setNavActiveId(origin)
+  }, [origin])
   useBackHandler(useCallback(() => {
-    if (commonState.navActiveId !== 'nav_love' || !tracks) return false
-    setTracks(false)
+    if (commonState.navActiveId !== 'nav_love' || !tracks || Object.keys(commonState.componentIds).length !== 1) return false
+    goBack()
     return true
-  }, [tracks]))
+  }, [tracks, goBack]))
   return <View style={{ flex: 1 }}>
-    <View style={{ flex: 1, display: tracks ? 'flex' : 'none' }} accessibilityElementsHidden={!tracks} importantForAccessibility={tracks ? 'auto' : 'no-hide-descendants'}>
-      <Button accessibilityLabel="返回我的歌单" style={{ minHeight: 44, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 }} onPress={() => { setTracks(false) }}><Icon name="chevron-left" rawSize={18} color={theme['q-text-primary']} /><Text size={13}>我的歌单</Text></Button>
-      <MusicList />
-    </View>
-    <View style={{ flex: 1, display: tracks ? 'none' : 'flex' }} accessibilityElementsHidden={tracks} importantForAccessibility={tracks ? 'no-hide-descendants' : 'auto'}><LibraryShortcuts /><MyList embedded /></View>
+    <PageHeader title={tracks ? title : t('mobile_library')} onBack={tracks ? goBack : undefined} actions={!tracks ? <>
+      <Button accessibilityLabel={t('mobile_search_hint')} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }} onPress={() => { setNavActiveId('nav_search') }}><Icon accessible={false} name="search-2" rawSize={21} color={theme['q-text-primary']} /></Button>
+      <Button accessibilityLabel={t('nav_setting')} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }} onPress={() => { global.lx.settingActiveId = 'basic'; setNavActiveId('nav_setting') }}><Icon accessible={false} name="setting" rawSize={21} color={theme['q-text-primary']} /></Button>
+    </> : undefined} />
+    {tracks ? <MusicList key={activeId} ref={musicListRef} /> : null}
+    <View style={{ flex: 1, display: tracks ? 'none' : 'flex' }} accessibilityElementsHidden={tracks} importantForAccessibility={tracks ? 'no-hide-descendants' : 'auto'}><MyList embedded phone /></View>
   </View>
 }

@@ -10,17 +10,18 @@ export const getPlaylistLabel = (list: LX.List.MyListInfo) => {
   return source ? `${list.name}，${SOURCE_LOGOS[source]?.label ?? source}` : list.name
 }
 
-export default ({ list, name, subtitle = false, active = false }: {
+export default ({ list, name, subtitle = false, active = false, cover = false }: {
   list: LX.List.MyListInfo
   name?: string
   subtitle?: boolean
   active?: boolean
+  cover?: boolean
 }) => {
   const theme = useTheme()
   const source = getPlaylistSource(list)
-  const label = list.id === 'service_library' ? '服务器音乐库' : list.id === 'service_history' ? '服务器播放记录' : source ? `${SOURCE_LOGOS[source]?.label ?? source} · 服务器` : '服务器歌单'
+  const label = list.id === 'service_library' ? '音乐库' : list.id === 'service_history' ? '最近播放' : source ? SOURCE_LOGOS[source]?.label ?? source : '个人歌单'
   return <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-    <View style={{ width: 24, alignItems: 'center' }}><Icon name={list.id == 'love' ? 'love' : 'album'} size={20} color={theme['q-text-secondary']} /></View>
+    <View style={{ width: cover ? 48 : 24, ...(cover ? { height: 48, borderRadius: 12, backgroundColor: theme['q-surface-raised'], justifyContent: 'center' as const } : {}), alignItems: 'center' }}><Icon accessible={false} name={list.id == 'love' ? 'love' : 'album'} rawSize={cover ? 21 : undefined} size={20} color={theme['q-text-secondary']} /></View>
     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
       <ListText numberOfLines={1} active={active}>{name ?? list.name}</ListText>
       {subtitle ? <ListText secondary numberOfLines={1}>{label}</ListText> : null}

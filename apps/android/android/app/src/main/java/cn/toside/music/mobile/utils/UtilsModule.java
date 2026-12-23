@@ -11,6 +11,8 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.media.MediaScannerConnection;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -48,6 +50,43 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   private final ReactApplicationContext reactContext;
 
   private int listenerCount = 0;
+  private ConnectivityManager.NetworkCallback networkCallback;
+
+  @ReactMethod
+  public synchronized void watchDefaultNetwork() {
+    if (networkCallback != null) return;
+    ConnectivityManager manager = reactContext.getSystemService(ConnectivityManager.class);
+    if (manager == null) return;
+    networkCallback = new ConnectivityManager.NetworkCallback() {
+      private Network current = manager.getActiveNetwork();
+
+      private void update(Network network) {
+        if (Objects.equals(current, network)) return;
+        current = network;
+        if (reactContext.hasActiveReactInstance()) utilsEvent.sendEvent("service-network-changed", null);
+      }
+
+      @Override public void onAvailable(Network network) { update(network); }
+      @Override public void onLost(Network network) {
+        if (network.equals(current)) update(null);
+      }
+    };
+    try {
+      manager.registerDefaultNetworkCallback(networkCallback);
+    } catch (RuntimeException e) {
+      // Foreground and manual refresh still work if Android refuses registration.
+      networkCallback = null;
+    }
+  }
+
+  @Override
+  public synchronized void invalidate() {
+    if (networkCallback != null) {
+      reactContext.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkCallback);
+      networkCallback = null;
+    }
+    super.invalidate();
+  }
 
   UtilsEvent utilsEvent;
 

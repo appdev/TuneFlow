@@ -82,10 +82,11 @@ export const removeComponentId = (name: string) => {
   commonActions.removeComponentId(name)
 }
 
-export const setNavActiveId = (id: Parameters<typeof commonActions.setNavActiveId>['0']) => {
-  if (id == commonState.navActiveId) return
-  commonActions.setNavActiveId(id)
-  if (id != 'nav_setting') {
+export const setNavActiveId = (id: CommonStateType['navActiveId'], listOrigin: CommonStateType['phoneListOrigin'] = null) => {
+  const changedTab = id !== commonState.navActiveId
+  if (!changedTab && listOrigin === commonState.phoneListOrigin) return
+  commonActions.setNavActiveId(id, listOrigin)
+  if (changedTab && id != 'nav_setting') {
     commonActions.setLastNavActiveId(id)
     saveViewPrevState({ id })
   }

@@ -22,7 +22,6 @@ export default ({ icon, color, onPress, onLongPress, accessibilityLabel, selecte
     accessibilityState={selected == null ? undefined : { selected }}
     onPress={onPress}
     onLongPress={onLongPress}
-    ripple={null}
     style={styles.button}
   >
     <Icon accessible={false} name={icon} rawSize={BTN_ICON_SIZE} color={color ?? (selected ? theme['q-accent-text'] : theme['q-text-secondary'])} />

@@ -1,5 +1,5 @@
 import { compareVer } from '@/utils'
-import { downloadNewVersion, getVersionInfo, updateApp } from '@/utils/version'
+import { getVersionInfo, openVersionDownload } from '@/utils/version'
 import versionActions from '@/store/version/action'
 import versionState, { type InitState } from '@/store/version/state'
 import { getIgnoreVersion, getIgnoreVersionFailTipTime, saveIgnoreVersion, saveIgnoreVersionFailTipTime } from '@/utils/data'
@@ -68,33 +68,19 @@ const doCheckUpdate = async() => {
 
 let checkPromise: Promise<void> | null = null
 export const checkUpdate = async() => {
-  if (versionState.versionInfo.status == 'downloading') return
+  if (versionState.versionInfo.status == 'opening') return
   if (!checkPromise) checkPromise = doCheckUpdate().finally(() => { checkPromise = null })
   return checkPromise
 }
 
-export const downloadUpdate = () => {
-  if (versionState.versionInfo.status == 'downloading' || !versionState.versionInfo.newVersion) return
-  versionActions.setVersionInfo({ status: 'downloading', downloadMessage: '正在准备下载…' })
-  versionActions.setProgress({ total: 0, current: 0 })
-
-  downloadNewVersion(versionState.versionInfo.newVersion.version, (total: number, current: number) => {
-    // console.log(total, current)
-    versionActions.setProgress({ total, current })
-  }, (downloadMessage: string) => {
-    versionActions.setVersionInfo({ downloadMessage })
-  }).then(async() => {
-    versionActions.setVersionInfo({ status: 'downloaded', downloadMessage: '' })
-    await installUpdate()
-  }).catch((error: Error) => {
-    versionActions.setVersionInfo({ status: 'error', downloadMessage: error.message })
-  })
-}
-
-export const installUpdate = async() => {
-  try { await updateApp() } catch {
-    // 安装授权失败不丢弃已校验文件，可再次点击安装。
-    versionActions.setVersionInfo({ downloadMessage: '安装包已下载，请允许安装此来源的应用后再次点击更新' })
+export const openUpdateDownload = async() => {
+  if (versionState.versionInfo.status == 'opening' || !versionState.versionInfo.newVersion) return
+  versionActions.setVersionInfo({ status: 'opening', downloadMessage: '' })
+  try {
+    await openVersionDownload(versionState.versionInfo.newVersion.version)
+    versionActions.setVersionInfo({ status: 'idle', downloadMessage: global.i18n.t('version_tip_browser_opened') })
+  } catch {
+    versionActions.setVersionInfo({ status: 'error', downloadMessage: global.i18n.t('version_link_open_failed') })
   }
 }
 

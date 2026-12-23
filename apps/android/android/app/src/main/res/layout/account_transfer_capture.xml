@@ -7,7 +7,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp">
         <ImageButton android:id="@+id/transfer_scan_back" android:layout_width="48dp" android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/transfer_scan_back"
+            android:background="@android:color/transparent" android:src="@drawable/transfer_scan_back"
             android:contentDescription="返回" android:padding="12dp" />
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:text="扫描电脑配对码" android:textColor="#FFFFFF" android:textSize="18sp"

@@ -101,7 +101,6 @@ const Checkbox = ({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled, checked }}
       accessibilityLiveRegion="polite"
-      android_ripple={{ color: tintColors.true }}
       style={{
         ...styles.container,
         width: touchSize,

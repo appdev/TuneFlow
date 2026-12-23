@@ -22,7 +22,12 @@ export default {
     delete state.componentIds[name]
     global.state_event.componentIdsUpdated({ ...state.componentIds })
   },
-  setNavActiveId(id: InitState['navActiveId']) {
+  setNavActiveId(id: InitState['navActiveId'], listOrigin: InitState['phoneListOrigin'] = null) {
+    // Returning from settings or the downloaded library keeps the original entry.
+    if (id === 'download' && state.navActiveId !== 'nav_setting' && state.phoneListOrigin !== 'download') {
+      state.downloadOrigin = state.navActiveId === 'nav_search' ? 'nav_search' : 'nav_love'
+    }
+    state.phoneListOrigin = id === 'nav_love' ? listOrigin : null
     state.navActiveId = id
     if (id != 'nav_setting') state.lastNavActiveId = id
     global.state_event.navActiveIdUpdated(id)

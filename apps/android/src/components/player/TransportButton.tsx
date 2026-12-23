@@ -45,7 +45,6 @@ export default ({ icon, label, onPress, size = 48, faceSize = size, iconSize = 2
   useEffect(() => () => { iconScale.stopAnimation() }, [iconScale])
   return <Button
     accessibilityLabel={label}
-    ripple={null}
     onPress={onPress}
     onPressIn={() => { press(true) }}
     onPressOut={() => { press(false) }}

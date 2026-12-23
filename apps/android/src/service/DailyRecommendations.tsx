@@ -26,13 +26,16 @@ import { getWorkspace, serviceStatus, subscribeService, subscribeRecommendations
 import { loadMobileAccountDaily } from './accounts'
 import { loadDailyFeed, dailyFeedNotice, dailyKindNames, readDailyFeedCache, cacheDailyFeed, clearDailyFeedCache, type DailySource, type DailyFeed } from './recommendations'
 import { getDailyAccountKey } from './dailyIdentity'
+import { useServiceStatus } from './useSession'
 const MODE_KEY = '@qmusic_service_daily_mode'
 
 export default () => {
   const t = useI18n()
   const theme = useTheme()
+  const connection = useServiceStatus()
   const { wide, phone, width } = useAdaptiveLayout()
-  const phoneCoverSize = Math.floor((width - 54) / 2)
+  const [contentWidth, setContentWidth] = useState(0)
+  const phoneCoverSize = Math.max(1, Math.floor(((contentWidth || width - 40) - 14) / 2))
   const isPlay = useIsPlay()
   const playMusicInfo = usePlayMusicInfo()
   const sourceRef = useRef<DailySource>('tx')
@@ -186,28 +189,40 @@ export default () => {
 
   const renderCover = (item?: LX.Music.MusicInfoOnline) => <DailyArtwork item={item} />
 
+  if (phone && !connection.connected) {
+    return <View>
+    <PhoneHomeShortcuts />
+    <View style={{ minHeight: 200, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+      <Icon accessible={false} name="album" rawSize={28} color={theme['q-text-secondary']} />
+      <Text size={16} color={theme['q-text-primary']} style={{ fontWeight: '600' }}>音乐，稍后继续</Text>
+      <Text size={12} color={theme['q-text-secondary']}>连接恢复后，即可查看每日推荐</Text>
+    </View>
+  </View>
+  }
+
   return (
     <View
+      onLayout={event => { setContentWidth(event.nativeEvent.layout.width) }}
       style={{
         ...styles.container,
         backgroundColor: theme['q-surface-raised'],
         borderColor: theme['q-outline'],
-        ...(phone ? { borderWidth: 0, borderRadius: 0, paddingHorizontal: 0, paddingTop: 0, backgroundColor: theme['q-surface-base'] } : {}),
+        ...(phone ? { borderWidth: 0, borderRadius: 0, paddingLeft: 0, paddingRight: 0, paddingTop: 0, backgroundColor: theme['q-surface-base'] } : {}),
       }}
     >
       {phone ? <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-        <Button accessibilityLabel="选择推荐平台" style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }} onPress={() => { Alert.alert('选择推荐平台', undefined, [...(['tx', 'wy', 'kg', 'server'] as const).map(source => ({ text: source === 'server' ? '推荐' : t(source === 'tx' ? 'setting_music_account_qq' : source === 'kg' ? 'setting_music_account_kugou' : 'setting_music_account_netease'), onPress: () => { void changeProvider(source) } })), { text: t('cancel'), style: 'cancel' }]) }}><Text size={13} color={theme['q-text-primary']}>{provider === 'server' ? '推荐' : t(provider === 'tx' ? 'setting_music_account_qq' : provider === 'kg' ? 'setting_music_account_kugou' : 'setting_music_account_netease')}</Text><Icon name="chevron-down" rawSize={14} color={theme['q-text-secondary']} /></Button>
+        <Button accessibilityLabel="选择推荐平台" style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }} onPress={() => { Alert.alert('选择推荐平台', undefined, [...(['tx', 'wy', 'kg', 'server'] as const).map(source => ({ text: source === 'server' ? '推荐' : t(source === 'tx' ? 'setting_music_account_qq' : source === 'kg' ? 'setting_music_account_kugou' : 'setting_music_account_netease'), onPress: () => { void changeProvider(source) } })), { text: t('cancel'), style: 'cancel' }]) }}><Text size={12} color={theme['q-text-secondary']}>推荐 · {provider === 'server' ? '为你精选' : t(provider === 'tx' ? 'setting_music_account_qq' : provider === 'kg' ? 'setting_music_account_kugou' : 'setting_music_account_netease')}</Text><Icon accessible={false} name="chevron-down" rawSize={14} color={theme['q-text-secondary']} /></Button>
         <Button accessibilityLabel={t('daily_refresh')} disabled={loading || startingPlayback} style={styles.settingsButton} onPress={() => { void load(sourceRef.current, true) }}><Icon name="available_updates" rawSize={18} color={theme['q-text-secondary']} /></Button>
         <Button accessibilityLabel={t('daily_settings')} style={styles.settingsButton} onPress={openAccount}><Icon name="slider" rawSize={18} color={theme['q-text-secondary']} /></Button>
       </View> : <View style={styles.providerBar}>
-        {(['tx', 'wy', 'kg', 'server'] as const).map(source => <Button key={source} ripple={null} disabled={startingPlayback} accessibilityRole="tab" accessibilityState={{ selected: provider == source }} onPress={() => { void changeProvider(source) }} style={[styles.providerChip, { backgroundColor: provider == source ? theme['q-surface-tint'] : 'transparent' }]}><Text size={12} color={provider == source ? theme['q-accent-text'] : theme['q-text-secondary']}>{source === 'server' ? '推荐' : t(source == 'tx' ? 'setting_music_account_qq' : source == 'kg' ? 'setting_music_account_kugou' : 'setting_music_account_netease')}</Text></Button>)}
+        {(['tx', 'wy', 'kg', 'server'] as const).map(source => <Button key={source} disabled={startingPlayback} accessibilityRole="tab" accessibilityState={{ selected: provider == source }} onPress={() => { void changeProvider(source) }} style={[styles.providerChip, { backgroundColor: provider == source ? theme['q-surface-tint'] : 'transparent' }]}><Text size={12} color={provider == source ? theme['q-accent-text'] : theme['q-text-secondary']}>{source === 'server' ? '推荐' : t(source == 'tx' ? 'setting_music_account_qq' : source == 'kg' ? 'setting_music_account_kugou' : 'setting_music_account_netease')}</Text></Button>)}
         <Button accessibilityLabel={t('daily_settings')} style={styles.settingsButton} onPress={openAccount}><Icon name="slider" rawSize={19} color={theme['q-text-secondary']} /></Button>
       </View>}
       {phone ? <View style={[styles.feature, { alignItems: 'center' }]}>
-        <Button accessibilityLabel={t('search_daily_open')} style={{ width: 144, height: 144, borderRadius: 14, overflow: 'hidden' }} onPress={() => { setDetailVisible(true) }}>{renderCover(list[0])}</Button>
+        <Button accessibilityLabel={t('search_daily_open')} style={{ width: Math.min(132, Math.floor((width - 56) * 0.38)), aspectRatio: 1, borderRadius: 18, overflow: 'hidden' }} onPress={() => { setDetailVisible(true) }}>{renderCover(list[0])}</Button>
         <View style={styles.titleContent}>
           <Text size={22} style={styles.title} color={theme['q-text-primary']}>{t('search_daily_recommend')}</Text>
-          <Text size={12} style={styles.subtitle} numberOfLines={2} color={theme['q-text-secondary']}>{sourceLabel}</Text>
+          <Text size={12} style={styles.subtitle} numberOfLines={2} color={theme['q-text-secondary']}>{loadError ? '推荐暂时不可用' : sourceLabel}</Text>
           <Button accessibilityLabel={t('search_daily_recommend_play')} disabled={!list.length || startingPlayback} style={{ minHeight: 44, marginTop: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme['q-accent'] }} onPress={() => { void handlePlay() }}><Icon name="play" rawSize={15} color={theme['q-on-accent']} /><Text size={12} color={theme['q-on-accent']}>{t('search_daily_recommend_play')}</Text></Button>
         </View>
       </View> : <Button accessibilityLabel={t('search_daily_open')} style={styles.feature} onPress={() => { setDetailVisible(true) }}>
@@ -253,7 +268,7 @@ export default () => {
         : loadError
           ? (
               <View style={styles.state}>
-                <Text size={12} color={theme['q-text-secondary']}>{t('load_failed')}</Text>
+                {!phone ? <Text size={12} color={theme['q-text-secondary']}>{t('load_failed')}</Text> : null}
                 <Button accessibilityLabel={t('list_retry')} hitSlop={Q_TOUCH_HIT_SLOP} style={{ ...styles.errorAction, backgroundColor: theme['q-surface-tint'] }} onPress={() => { void load(sourceRef.current, true) }}>
                   <Icon accessible={false} name="available_updates" color={theme['q-accent-text']} rawSize={14} />
                   <Text size={12} color={theme['q-accent-text']}>{t('list_retry')}</Text>

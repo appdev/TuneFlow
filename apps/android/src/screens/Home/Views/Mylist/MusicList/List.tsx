@@ -55,7 +55,7 @@ const usePlayIndex = () => {
 const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll }, ref) => {
   const t = useI18n()
   const dockInset = useDockInset()
-  const { songRowHeight } = useAdaptiveLayout()
+  const { songRowHeight, phone } = useAdaptiveLayout()
   const theme = useTheme()
   const [loaded, setLoaded] = useState(false)
   const flatListRef = useRef<FlatList>(null)
@@ -134,6 +134,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
           setList([...list])
           setLoaded(true)
           requestAnimationFrame(() => {
+            if (currentListIdRef.current !== id) return
             isUpdateingList = false
             listFirstScrollRef.current = true
             if (waitJumpListPositionRef.current) {
@@ -179,7 +180,11 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
         }
       })
     }
-    if (global.lx.jumpMyListPosition) {
+    if (phone) {
+      waitJumpListPositionRef.current = global.lx.jumpMyListPosition && playerState.playMusicInfo.listId === listState.activeListId
+      global.lx.jumpMyListPosition = false
+      updateList(listState.activeListId)
+    } else if (global.lx.jumpMyListPosition) {
       global.lx.jumpMyListPosition = false
       if (playerState.playMusicInfo.listId) {
         waitJumpListPositionRef.current = true
@@ -192,11 +197,12 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     global.app_event.on('jumpListPosition', handleJumpPosition)
 
     return () => {
+      currentListIdRef.current = ''
       global.state_event.off('mylistToggled', updateList)
       global.app_event.off('myListMusicUpdate', handleChange)
       global.app_event.off('jumpListPosition', handleJumpPosition)
     }
-  }, [])
+  }, [phone])
 
   const activeIndex = usePlayIndex()
   const handlePlay = (index: number) => {

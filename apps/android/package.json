@@ -31,6 +31,7 @@
     "test:credential-storage": "node scripts/verify-credential-storage.cjs",
     "test:qq-sync": "node --test scripts/verify-qq-sync.cjs",
     "test:adaptive": "node --test scripts/verify-adaptive-layout.cjs",
+    "test:phone-ui": "node --test scripts/verify-phone-ui.cjs scripts/verify-phone-navigation.cjs",
     "test:browse": "node --test scripts/verify-browse-navigation.cjs",
     "test:downloads": "node --test scripts/verify-download-actions.cjs",
     "test:playback-preferences": "node --test scripts/verify-playback-preferences.cjs",

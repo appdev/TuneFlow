@@ -4,10 +4,9 @@ import { StyleSheet, View } from 'react-native'
 import Section from '../components/Section'
 import SubTitle from '../components/SubTitle'
 import Button from '../components/Button'
-import { sizeFormate } from '@/utils'
 
 import { useI18n } from '@/lang'
-import { useVersionDownloadProgressUpdated, useVersionInfo } from '@/store/version/hook'
+import { useVersionInfo } from '@/store/version/hook'
 import Text from '@/components/common/Text'
 import { showModal } from '@/core/version'
 
@@ -18,7 +17,6 @@ export default memo(() => {
   // const versionStatus = useVrsionUpdateStatus()
   const [title, setTitle] = useState('')
   const [tip, setTip] = useState('')
-  const progress = useVersionDownloadProgressUpdated()
   const handleOpenVersionModal = () => {
     // setVersionInfo({ showModal: true })
     showModal()
@@ -33,17 +31,9 @@ export default memo(() => {
       setTip(t('version_tip_unknown'))
     } else {
       switch (versionInfo.status) {
-        case 'downloading':
+        case 'opening':
           setTitle(t('version_title_new'))
-          setTip(`${versionInfo.downloadMessage}\n` + t('version_btn_downloading', {
-            total: sizeFormate(progress.total),
-            current: sizeFormate(progress.current),
-            progress: progress.total ? (progress.current / progress.total * 100).toFixed(2) : '0',
-          }))
-          break
-        case 'downloaded':
-          setTitle(t('version_title_update'))
-          setTip(versionInfo.downloadMessage)
+          setTip(t('version_btn_opening_browser'))
           break
         case 'checking':
           setTitle(t('version_title_checking'))
@@ -57,11 +47,11 @@ export default memo(() => {
         //   break
         default:
           setTitle(t('version_title_new'))
-          setTip('')
+          setTip(versionInfo.downloadMessage || t('version_tip_browser_download'))
           break
       }
     }
-  }, [t, versionInfo, progress])
+  }, [t, versionInfo])
 
   return (
     <Section title={t('setting_version')}>

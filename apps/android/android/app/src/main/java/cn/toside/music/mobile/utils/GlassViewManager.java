@@ -15,8 +15,6 @@ public class GlassViewManager extends ReactViewManager {
   public void setGlassEnabled(ReactViewGroup view, boolean value) { ((GlassView) view).setGlassEnabled(value); }
   @ReactProp(name = "glassDark")
   public void setGlassDark(ReactViewGroup view, boolean value) { ((GlassView) view).setDark(value); }
-  @ReactProp(name = "glassMotion", defaultBoolean = true)
-  public void setGlassMotion(ReactViewGroup view, boolean value) { ((GlassView) view).setMotionEnabled(value); }
   @ReactProp(name = "glassRadius", defaultFloat = 24)
   public void setGlassRadius(ReactViewGroup view, float value) { ((GlassView) view).setCorner(PixelUtil.toPixelFromDIP(value)); }
   @ReactProp(name = "glassBlur", defaultFloat = 18)

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react'
 
 import listState from '@/store/list/state'
 import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
@@ -20,7 +20,9 @@ import commonState from '@/store/common/state'
 import { downloadSelection } from '@/core/download/selection'
 
 
-export default () => {
+export interface MusicListType { goBack: () => boolean }
+
+export default forwardRef<MusicListType>((_, ref) => {
   // const t = useI18n()
   const activeListRef = useRef<ActiveListType>(null)
   const listMusicSearchRef = useRef<ListMusicSearchType>(null)
@@ -89,7 +91,7 @@ export default () => {
       multipleModeBarRef.current?.setVisibleBar(true)
     } else activeListRef.current?.setVisibleBar(true)
   }, [])
-  useBackHandler(useCallback(() => {
+  const goBack = useCallback(() => {
     if (commonState.navActiveId != 'nav_love' || Object.keys(commonState.componentIds).length != 1) return false
     if (isShowSearchBarModeBar.current) {
       handleExitSearch()
@@ -100,7 +102,9 @@ export default () => {
       return true
     }
     return false
-  }, [handleExitSearch, hancelExitSelect]))
+  }, [handleExitSearch, hancelExitSelect])
+  useBackHandler(goBack)
+  useImperativeHandle(ref, () => ({ goBack }), [goBack])
   const handleScrollToInfo = useCallback((info: LX.Music.MusicInfo) => {
     listRef.current?.scrollToInfo(info)
     handleExitSearch()
@@ -192,7 +196,7 @@ export default () => {
       <MusicToggleModal ref={musicToggleModalRef} />
     </View>
   )
-}
+})
 
 
 const styles = createStyle({

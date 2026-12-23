@@ -20,8 +20,7 @@ import {
 } from './local'
 import { findLocalPlayback } from './preferLocal'
 import settingState from '@/store/setting/state'
-import { ServiceClient } from '@/service/client'
-import { getServiceProvenance, resolveServiceTrack, serviceLyrics } from '@/service/tracks'
+import { getServiceProvenance, resolveServiceTrack, serviceLyrics, trackClient } from '@/service/tracks'
 
 
 export const getMusicUrl = async({
@@ -97,7 +96,7 @@ export const getPicPath = async({
 }): Promise<string> => {
   const service = getServiceProvenance(musicInfo)
   if (service) {
-    const client = new ServiceClient(service.endpoint)
+    const client = trackClient(service.endpoint)
     if (service.picturePath) return client.resourceUrl(service.picturePath)
     if (service.streamPath) return ''
     return client.resourceUrl((await client.picture(service.track)).url)
@@ -123,12 +122,12 @@ export const getLyricInfo = async({
   const service = getServiceProvenance(musicInfo)
   if (service) {
     if (service.lyricsPath) {
-      const client = new ServiceClient(service.endpoint)
+      const client = trackClient(service.endpoint)
       client.resourceUrl(service.lyricsPath)
       return serviceLyrics(await client.request(service.lyricsPath))
     }
     if (service.streamPath) return serviceLyrics({ lyric: '' })
-    return serviceLyrics(await new ServiceClient(service.endpoint).lyrics(service.track))
+    return serviceLyrics(await trackClient(service.endpoint).lyrics(service.track))
   }
   if ('progress' in musicInfo) {
     return getDownloadLyricInfo({ musicInfo, isRefresh, onToggleSource })

@@ -23,6 +23,8 @@
 
 在 [TuneFlow Releases](https://github.com/appdev/TuneFlow/releases) 的 `TuneFlow-v<version>` 版本下载 `TuneFlow-Android-<version>-arm64-v8a.apk` 或 `universal.apk`，并核对校验文件。架构不确定时可选 universal 通用版；不再单独发布其他架构 APK。旧版用户需手动覆盖安装一次，不要卸载。预览应用 ID 与签名保持不变。后续版本与服务端、桌面端对齐；操作见[统一发布说明](../../docs/release-readiness.md#统一版本与发布操作)。
 
+应用内检查到新版本后，点击「浏览器下载」会按设备架构打开对应 APK 的下载链接。下载由浏览器完成，下载后手动打开 APK 覆盖安装；应用本身不下载更新包，也不请求安装权限。
+
 - Android 最低版本为 7.0（API 24）。
 - 当前预览通道使用 `io.github.nshpiter.qmusic.mobile.preview`。
 - 正式构建使用 `io.github.nshpiter.qmusic.mobile`，与预览通道不是同一个应用身份。

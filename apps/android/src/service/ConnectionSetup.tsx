@@ -21,7 +21,7 @@ export default ({ onOpenSettings }: { onOpenSettings?: () => void }) => {
     <Text size={22}>{status.hasConnected ? '连接暂时不可用' : '先连接音乐服务'}</Text>
     <Text size={13}>{status.hasConnected ? '页面和已输入的内容会保留，连接恢复后即可继续。' : '连接后即可使用搜索、音乐库、歌单和下载；音乐平台账号可稍后登录。'}</Text>
     {!status.hasConnected ? <ServerSettings /> : <View style={{ gap: 10 }}>
-      <Text size={13}>{status.error || '正在尝试恢复连接…'}</Text>
+      <Text size={13}>{status.busy ? '正在尝试恢复连接…' : status.error || '网络变化或回到前台时会自动重试，也可手动重新连接。'}</Text>
       <Button disabled={status.busy} onPress={() => { void checkService(true) }} style={{ padding: 12 }}><Text color={theme['q-accent-text']}>{status.busy ? '正在连接…' : '重新连接'}</Text></Button>
       <Button onPress={() => { settings('service') }} style={{ padding: 12 }}><Text>连接设置</Text></Button>
     </View>}

@@ -25,7 +25,7 @@ export interface IconButtonProps extends Omit<BtnProps, 'children' | 'style'> {
 }
 
 /**
- * Shared icon-only control. Button owns press/ripple/accessibility behavior;
+ * Shared icon-only control. Button owns press/accessibility behavior;
  * this component only standardizes the visual face and icon centering.
  */
 export default memo(({

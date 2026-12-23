@@ -3,6 +3,7 @@ import ServerSettings from '@/service/ServerSettings'
 import MusicAccountEntry from './settings/Basic/MusicAccountEntry'
 import ServiceRequired from '@/service/ServiceRequired'
 import { requiresService } from '../../../../../../../packages/service-client/src/connection'
+import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
 
 import Basic from './settings/Basic'
 import Player from './settings/Player'
@@ -41,6 +42,7 @@ export interface MainType {
 
 const Main = forwardRef<MainType, {}>((props, ref) => {
   const [id, setId] = useState(global.lx.settingActiveId)
+  const { phone } = useAdaptiveLayout()
   useEffect(() => {
     const onNavigation = (nav: string) => { if (nav === 'nav_setting') setId(global.lx.settingActiveId) }
     global.state_event.on('navActiveIdUpdated', onNavigation)
@@ -59,11 +61,11 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
 
   const component = useMemo(() => {
     switch (id) {
-      case 'service': return <ServerSettings />
+      case 'service': return <ServerSettings showHeading={!phone} />
       case 'accounts': return <MusicAccountEntry />
-      case 'sources': return <ServerSettings section="sources" />
-      case 'downloads': return <ServerSettings section="downloads" />
-      case 'compatibility': return <ServerSettings section="compatibility" />
+      case 'sources': return <ServerSettings section="sources" showHeading={!phone} />
+      case 'downloads': return <ServerSettings section="downloads" showHeading={!phone} />
+      case 'compatibility': return <ServerSettings section="compatibility" showHeading={!phone} />
       case 'player': return <Player />
       case 'lyric_desktop': return <LyricDesktop />
       case 'search': return <Search />
@@ -74,7 +76,7 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
       case 'basic':
       default: return <Basic />
     }
-  }, [id])
+  }, [id, phone])
 
   return requiresService(id) ? <ServiceRequired key={id}>{component}</ServiceRequired> : component
 })

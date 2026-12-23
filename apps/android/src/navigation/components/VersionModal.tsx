@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, memo } from 'react'
 import { View, ScrollView } from 'react-native'
 
-import { compareVer, sizeFormate } from '@/utils'
+import { compareVer } from '@/utils'
 
 import Button from '@/components/common/Button'
 import { createStyle } from '@/utils/tools'
@@ -9,10 +9,10 @@ import { useTheme } from '@/store/theme/hook'
 import { type VersionInfo } from '@/store/version/state'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
-import { useVersionDownloadProgressUpdated, useVersionInfo, useVersionInfoIgnoreVersionUpdated } from '@/store/version/hook'
+import { useVersionInfo, useVersionInfoIgnoreVersionUpdated } from '@/store/version/hook'
 import ModalContent from './ModalContent'
 import ReleaseNotes from './ReleaseNotes'
-import { checkUpdate, downloadUpdate, hideModal, installUpdate, setIgnoreVersion } from '@/core/version'
+import { checkUpdate, openUpdateDownload, hideModal, setIgnoreVersion } from '@/core/version'
 
 const VersionItem = ({ version, desc }: VersionInfo) => {
   return (
@@ -78,7 +78,6 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
   const theme = useTheme()
   const t = useI18n()
   const versionInfo = useVersionInfo()
-  const progress = useVersionDownloadProgressUpdated()
   const ignoreVersion = useVersionInfoIgnoreVersionUpdated()
   const [ignoreBtn, setIgnoreBtn] = useState({ text: t('version_btn_ignore'), show: true, disabled: false })
   const [closeBtnText, setCloseBtnText] = useState(t('version_btn_close'))
@@ -103,22 +102,11 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
       setCloseBtnText(t('version_btn_close'))
     } else {
       switch (versionInfo.status) {
-        case 'downloading':
+        case 'opening':
           setTitle(t('version_title_new'))
-          setTip(`${versionInfo.downloadMessage}\n` + t('version_btn_downloading', {
-            total: sizeFormate(progress.total),
-            current: sizeFormate(progress.current),
-            progress: progress.total ? (progress.current / progress.total * 100).toFixed(2) : '0',
-          }))
+          setTip(t('version_tip_browser_download'))
           if (ignoreBtnConfig.show) ignoreBtnConfig.show = false
-          if (!confirmBtn.disabled) setConfirmBtn({ text: t('version_btn_update'), show: true, disabled: true })
-          setCloseBtnText(t('version_btn_min'))
-          break
-        case 'downloaded':
-          setTitle(t('version_title_update'))
-          setTip(versionInfo.downloadMessage)
-          if (ignoreBtnConfig.show) ignoreBtnConfig.show = false
-          setConfirmBtn({ text: t('version_btn_update'), show: true, disabled: false })
+          setConfirmBtn({ text: t('version_btn_opening_browser'), show: true, disabled: true })
           setCloseBtnText(t('version_btn_close'))
           break
         case 'checking':
@@ -140,10 +128,10 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
         //   break
         default:
           setTitle(t('version_title_new'))
-          setTip('')
+          setTip(versionInfo.downloadMessage || t('version_tip_browser_download'))
           ignoreBtnConfig.show = true
           ignoreBtnConfig.disabled = false
-          setConfirmBtn({ text: t('version_btn_new'), show: true, disabled: false })
+          setConfirmBtn({ text: t('version_btn_browser_download'), show: true, disabled: false })
           // setTip(t('version_btn_new'))
           setCloseBtnText(t('version_btn_close'))
           break
@@ -153,7 +141,7 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
     setIgnoreBtn(ignoreBtnConfig)
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, versionInfo, ignoreVersion, progress])
+  }, [t, versionInfo, ignoreVersion])
 
   const handleCancel = () => {
     hideModal(componentId)
@@ -166,10 +154,8 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
   const handleConfirm = () => {
     if (versionInfo.isLatest || versionInfo.isUnknown) {
       void checkUpdate()
-    } else if (versionInfo.status == 'downloaded') {
-      void installUpdate()
     } else if (versionInfo.status == 'idle' || versionInfo.status == 'error') {
-      downloadUpdate()
+      void openUpdateDownload()
     }
   }
 

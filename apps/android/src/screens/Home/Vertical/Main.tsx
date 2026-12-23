@@ -17,6 +17,7 @@ import { useTheme } from '@/store/theme/hook'
 import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
 import { useServiceStatus } from '@/service/useSession'
 import ConnectionSetup from '@/service/ConnectionSetup'
+import { useBackHandler } from '@/utils/hooks/useBackHandler'
 
 const hideKeys = [
   'list.isShowAlbumName',
@@ -224,8 +225,13 @@ const indexMap = [
 
 const Main = () => {
   const status = useServiceStatus()
-  const { isCar } = useAdaptiveLayout()
+  const { isCar, phone } = useAdaptiveLayout()
   const activeId = useNavActiveId()
+  useBackHandler(useCallback(() => {
+    if (commonState.navActiveId !== 'download' || Object.keys(commonState.componentIds).length !== 1) return false
+    setNavActiveId(phone ? commonState.downloadOrigin : 'nav_love')
+    return true
+  }, [phone]))
   const theme = useTheme()
   const pagerViewRef = useRef<ComponentRef<typeof PagerView>>(null)
   let activeIndexRef = useRef(Math.min(viewMap[commonState.navActiveId], 3))
@@ -321,7 +327,7 @@ const Main = () => {
         <LeaderboardPage />
       </View>
       <View collapsable={false} key="nav_love" style={styles.pageStyle}>
-        <Header />
+        {!phone ? <Header /> : null}
         <MylistPage />
       </View>
       {/* <View collapsable={false} key="nav_search" style={styles.pageStyle}>
@@ -340,14 +346,14 @@ const Main = () => {
         <Setting />
       </View> */}
     </PagerView>
-  ), [onPageScrollStateChanged, onPageSelected, isCar])
+  ), [onPageScrollStateChanged, onPageSelected, isCar, phone])
 
   const secondary = activeId == 'download' || activeId == 'nav_setting'
   if (!status.hasConnected) return activeId === 'nav_setting' ? <SettingPage /> : <ConnectionSetup />
   return <View style={styles.pageStyle}>
     <View collapsable={false} style={styles.pageStyle} pointerEvents={secondary ? 'none' : 'auto'} accessibilityElementsHidden={secondary} importantForAccessibility={secondary ? 'no-hide-descendants' : 'auto'}>{component}</View>
     {secondary ? <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: theme['c-content-background'] }}>
-      <Header />
+      {!(phone && activeId == 'nav_setting') ? <Header /> : null}
       {activeId == 'download' ? <DownloadPage /> : <SettingPage />}
     </View> : null}
   </View>

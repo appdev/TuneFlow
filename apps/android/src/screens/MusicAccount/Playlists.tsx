@@ -7,8 +7,7 @@ import Image from '@/components/common/Image'
 import { Icon } from '@/components/common/Icon'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import { setActiveList } from '@/core/list'
-import { setNavActiveId } from '@/core/common'
+import { openLibraryList } from '@/core/libraryNavigation'
 import { getAccountPlaylists, openPlaylistSession, type AccountPlaylist, type PlaylistSession } from '@/core/musicAccount/playlists'
 import { findAccountList, syncAccountPlaylist } from '@/core/musicAccount/playlistSync'
 import type { MusicAccountProvider } from '@/core/musicAccount'
@@ -138,7 +137,7 @@ export default ({ provider, onLogin, onOpenLibrary, onBusyChange }: {
       renderItem={({ item }) => {
         const checked = selected.has(item.id)
         const imported = session.current && findAccountList(session.current, item.id)
-        return <Button disabled={busy} ripple={null} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={`${item.name}，${item.count}`} onPress={() => { setSelected(current => { const next = new Set(current); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next }) }} style={[styles.row, { backgroundColor: checked ? theme['q-surface-tint'] : theme['q-surface-raised'], borderColor: checked ? theme['q-accent'] : theme['q-outline'] }]}>
+        return <Button disabled={busy} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={`${item.name}，${item.count}`} onPress={() => { setSelected(current => { const next = new Set(current); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next }) }} style={[styles.row, { backgroundColor: checked ? theme['q-surface-tint'] : theme['q-surface-raised'], borderColor: checked ? theme['q-accent'] : theme['q-outline'] }]}>
           <Image url={item.cover} style={styles.cover} />
           <View style={styles.copy}>
             <ListText numberOfLines={2}>{item.name}</ListText>
@@ -152,7 +151,7 @@ export default ({ provider, onLogin, onOpenLibrary, onBusyChange }: {
       {message ? <Text accessibilityLiveRegion="polite" size={12} style={styles.feedback}>{message}</Text> : null}
       {error ? <View><Text accessibilityLiveRegion="polite" size={12} color={theme['q-text-secondary']} style={styles.feedback}>{error}</Text><View style={styles.actions}><Button disabled={busy} onPress={() => { void load() }} style={styles.smallButton}><Text size={12} color={theme['q-accent-text']}>{t('list_retry')}</Text></Button><Button disabled={busy} onPress={onLogin} style={styles.smallButton}><Text size={12} color={theme['q-accent-text']}>{t('account_lists_relogin')}</Text></Button></View></View> : null}
       <View style={styles.actions}>
-        {lastListId ? <Button disabled={busy} style={styles.library} onPress={() => { setActiveList(lastListId); setNavActiveId('nav_love'); onOpenLibrary() }}><Text size={13} color={theme['q-accent-text']}>{t('account_lists_view')}</Text></Button> : null}
+        {lastListId ? <Button disabled={busy} style={styles.library} onPress={() => { openLibraryList(lastListId); onOpenLibrary() }}><Text size={13} color={theme['q-accent-text']}>{t('account_lists_view')}</Text></Button> : null}
         <Button disabled={busy || loading || !selected.size} onPress={() => { void sync() }} style={[styles.submit, { backgroundColor: theme['q-accent'] }]}>
           {busy ? <ActivityIndicator size="small" color={theme['q-on-accent']} /> : null}<Text size={14} color={theme['q-on-accent']} style={styles.rowTitle}>{t(busy ? 'account_lists_syncing' : 'account_lists_submit', { count: selected.size })}</Text>
         </Button>

@@ -4,6 +4,9 @@ import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
 import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
+import { createContext, useContext } from 'react'
+
+export const SettingPageTitleContext = createContext<string | null>(null)
 
 
 interface Props {
@@ -14,6 +17,7 @@ interface Props {
 export default ({ title, children }: Props) => {
   const theme = useTheme()
   const { phone } = useAdaptiveLayout()
+  const pageTitle = useContext(SettingPageTitleContext)
 
   return (
     <View style={styles.container}>
@@ -25,7 +29,7 @@ export default ({ title, children }: Props) => {
           ...(phone ? { borderWidth: 0, borderRadius: 0, backgroundColor: theme['q-surface-base'] } : {}),
         }}
       >
-        <View style={styles.header}>
+        {!phone || pageTitle !== title ? <View style={styles.header}>
           {!phone ? <View style={{ ...styles.titleAccent, backgroundColor: theme['q-accent'] }} /> : null}
           <Text
             style={styles.title}
@@ -34,7 +38,7 @@ export default ({ title, children }: Props) => {
           >
             {title}
           </Text>
-        </View>
+        </View> : null}
         <View style={styles.content}>
           {children}
         </View>

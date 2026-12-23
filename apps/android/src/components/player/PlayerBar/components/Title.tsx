@@ -3,9 +3,8 @@ import { navigations } from '@/navigation'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import { useGlassColors } from '@/components/common/GlassSurface'
 import commonState from '@/store/common/state'
-import playerState from '@/store/player/state'
+import { locatePlayingTrack } from '@/core/libraryNavigation'
 import Text from '@/components/common/Text'
-import { LIST_IDS } from '@/config/constant'
 import Button from '@/components/common/Button'
 import { useTrackChangeAnimation } from '@/components/player/useTrackChangeAnimation'
 import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
@@ -14,7 +13,7 @@ import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
 export default ({ isHome, onOpenDetail }: { isHome: boolean, onOpenDetail?: () => void }) => {
   const musicInfo = usePlayerMusicInfo()
   const colors = useGlassColors()
-  const { isCar, wide } = useAdaptiveLayout()
+  const { isCar, wide, phone } = useAdaptiveLayout()
   const trackAnimation = useTrackChangeAnimation(musicInfo.id)
 
   const handlePress = () => {
@@ -27,10 +26,7 @@ export default ({ isHome, onOpenDetail }: { isHome: boolean, onOpenDetail?: () =
   }
 
   const handleLongPress = () => {
-    if (!isHome) return
-    const listId = playerState.playMusicInfo.listId
-    if (!listId || listId == LIST_IDS.DOWNLOAD) return
-    global.app_event.jumpListPosition()
+    if (isHome) locatePlayingTrack(phone)
   }
 
   const title = musicInfo.id ? musicInfo.name : ''
@@ -38,7 +34,6 @@ export default ({ isHome, onOpenDetail }: { isHome: boolean, onOpenDetail?: () =
 
   return (
     <Button
-      ripple={null}
       accessibilityLabel={musicInfo.id ? `${title} · ${singer}` : global.i18n.t('play_detail_setting_title')}
       style={[styles.container, wide && { height: 56 }, isCar && { height: 64 }]}
       onLongPress={handleLongPress}
