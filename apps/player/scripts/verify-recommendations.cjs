@@ -119,7 +119,12 @@ for (const [index, client] of clients.entries()) {
     class FakeClient {
       constructor(endpoint) { this.endpoint = endpoint }
       async connect() {}
-      async request() { return snapshot }
+      async request(path) {
+        if (path === '/api/v1/health') return { status: 'ok' }
+        if (path === '/api/v1/catalog/capabilities') return { sources: [] }
+        if (path === '/api/v1/accounts/status') return { serverId: this.endpoint }
+        return snapshot
+      }
       async settings() { return {} }
     }
     class FakeWorkspace {
@@ -132,8 +137,12 @@ for (const [index, client] of clients.entries()) {
       'react-native': { AppState: { addEventListener() {} } },
       [index ? '../../../../packages/service-client/src/accounts' : '../../../../../packages/service-client/src/accounts']: { probeAccountAccess: async() => ({ state: 'unpaired' }) },
       './client': { ServiceClient: FakeClient },
+      ...(index ? {
+        './routes': load(path.join(client.folder, 'routes.ts'), { './client': { ...client.api, ServiceClient: FakeClient } }),
+        './tracks': client.tracks,
+      } : {}),
       './workspace': { ServiceWorkspace: FakeWorkspace, DEFAULT_ENDPOINT: 'http://fixture' },
-      '@react-native-async-storage/async-storage': { setItem: async() => {} },
+      '@react-native-async-storage/async-storage': { getItem: async() => null, setItem: async() => {} },
     }, { localStorage: { getItem: () => 'http://fixture', setItem() {} } })
     session.serviceStatus.configured = true
     let updates = 0
@@ -186,6 +195,7 @@ test('Android homepage keeps snapshots across appearance, foreground, provider s
     '@/lang': { useI18n: () => key => key }, '@/store/theme/hook': { useTheme: () => ({}) },
     '@/theme/ui': { Q_UI: { touchSize: 44 } }, '@/utils/tools': { createStyle: value => value, toast() {} },
     '@/utils/hooks/useAdaptiveLayout': () => ({ wide: false }),
+    './useSession': { useServiceStatus: () => ({ connected: true }) },
     './session': { getWorkspace: () => workspace, serviceStatus: {}, subscribeService: () => () => {}, subscribeRecommendations: () => () => {}, subscribeAccounts: () => () => {} },
     './accounts': {}, './dailyIdentity': { getDailyAccountKey: async() => owner },
     './recommendations': { ...client.recommendations, loadDailyFeed: async(_workspace, source, _personal, force) => { calls.push({ source, force }); return { list: [{ ...song, source }], origin: 'public', kind: source + '_public', status: 'ready', reason: '' } } },
