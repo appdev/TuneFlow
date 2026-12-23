@@ -1,7 +1,11 @@
 {
-  "version": "2.13.14",
-  "desc": "TuneFlow 2.13.14\n\n桌面、Web、Android 与 Service 同步升级，沿用现有应用标识、账号、歌单和设置。\n\n- macOS 状态栏新增可直接点击的上一曲、播放／暂停、下一曲实心图标；新安装默认开启状态栏图标，已有开关选择保留。\n- 开启 macOS 状态栏歌词时自动启用关闭主窗口后保持后台播放，并保留桌面歌词的显示、锁定与置顶控制。\n- 桌面与 Web 统一使用新版界面，清理旧前端与重复图标，沿用紫色音符应用图标；继续优化搜索、歌单列表与空状态。\n- 修正 macOS 安装包原生依赖的架构准备与校验，减少跨架构组件混入安装包。\n- Service 改用独立音乐 SDK，补齐共享 Web 的实际播放、下载及音乐库验证。\n\n升级说明：旧 Web 的 /V2/ 入口已移除，请使用站点根路径访问。桌面和 Android 继续沿用现有预览包身份与签名，覆盖安装即可。",
+  "version": "2.13.15",
+  "desc": "TuneFlow 2.13.15\n\n本次更新主要改进 Android 的网络切换、手机导航和版本升级体验。桌面、Web 与服务端同步更新版本号，连接方式保持不变。\n\n- 在连接设置中可填写局域网和外网地址，留空时使用服务端提供的地址。启动、切换网络或回到前台时，应用优先尝试同一服务器的局域网地址，无法连接时回退到可用的外网或主地址。\n- 切换线路时保留当前播放队列。取消每 5 秒一次的连接检查，其他设备的歌单变更会在下次检查或手动刷新时同步。\n- 调整手机底部导航、歌单详情和设置页的返回路径，改善键盘弹出时的页面布局。\n- Android 更新改用浏览器下载对应架构的 APK。下载后请手动打开安装包覆盖安装，无需卸载旧版。\n\n自动切换需要服务器提供身份标识。请仅在可信网络中使用 HTTP，远程访问建议使用 HTTPS。",
   "history": [
+    {
+      "version": "2.13.14",
+      "desc": "TuneFlow 2.13.14\n\n桌面、Web、Android 与 Service 同步升级，沿用现有应用标识、账号、歌单和设置。\n\n- macOS 状态栏新增可直接点击的上一曲、播放／暂停、下一曲实心图标；新安装默认开启状态栏图标，已有开关选择保留。\n- 开启 macOS 状态栏歌词时自动启用关闭主窗口后保持后台播放，并保留桌面歌词的显示、锁定与置顶控制。\n- 桌面与 Web 统一使用新版界面，清理旧前端与重复图标，沿用紫色音符应用图标；继续优化搜索、歌单列表与空状态。\n- 修正 macOS 安装包原生依赖的架构准备与校验，减少跨架构组件混入安装包。\n- Service 改用独立音乐 SDK，补齐共享 Web 的实际播放、下载及音乐库验证。\n\n升级说明：旧 Web 的 /V2/ 入口已移除，请使用站点根路径访问。桌面和 Android 继续沿用现有预览包身份与签名，覆盖安装即可。"
+    },
     {
       "version": "2.13.13",
       "desc": "TuneFlow 2.13.13\n\n桌面、Web、Android 与 Service 统一升级，沿用现有应用标识、账号、歌单和设置。本次提供 Docker 镜像和各平台客户端预览包。\n\n- 桌面与 Web 重排顶部导航与搜索，收紧来源选择菜单，优化设置、下载、排行榜和我的列表。\n- 歌单和推荐详情使用紧凑封面布局，统一歌曲行高和滚动条留白，为列表保留更多可用空间。\n- 新安装默认使用经典蓝白，提供浅色、深色及系统外观；已有主题偏好保持。\n- Android 手机端新增底部导航、双列歌单、榜单预览和分组设置，调整迷你播放器、播放详情与下载列表；平板和车机保留原有布局。\n- 修复手机设置返回目录后的重复跳转，清理深链参数日志，并修正 Android 类型检查和离线验收工具。"
@@ -199,13 +203,13 @@
       "desc": "主要变更\n- 修复主视图布局高度异常时可能出现的空白页面问题。\n- 修复展开歌词后切换主界面时路由视图可能变为空白的问题。\n- 更新应用图标与托盘原色、黑色、白色图标，改为更简洁的浅色音乐图标风格。\n- 增加路由、设置页、弹窗遮罩和渲染异常诊断日志，辅助定位设置页切换后的空白界面问题。\n- 调整应用品牌、图标、窗口标题和安装包名称为 Q-music。\n- 重构播放详情页视觉、歌词布局、评论区域和音频可视化。\n- 隔离 appId 与 qmusic:// 深链协议，避免与官方 LX Music 冲突。\n- 关闭生产 source map，减少发布包体积。\n- 补充 README、NOTICE 与 MODIFICATIONS，明确二改归属和许可说明。"
     }
   ],
-  "commit": "3512cf730da81777286c1aa168b316a808686de0",
+  "commit": "e19213e9d951da3e76ef03457960faa7b420876b",
   "repository": "appdev/TuneFlow",
   "assets": [
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706156972",
-      "id": 706156972,
-      "node_id": "RA_kwDOT02oOM4qFxms",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926815778",
+      "id": 926815778,
+      "node_id": "RA_kwDOT02oOM43PhYi",
       "name": "manifest-android.json",
       "label": "",
       "uploader": {
@@ -232,16 +236,16 @@
       "content_type": "application/json",
       "state": "uploaded",
       "size": 528,
-      "digest": "sha256:1d1245a18ecc88f056658dd9804258f4adfc5de03eb48063d37beb8333104ad8",
+      "digest": "sha256:e5d21655f0e3b0f95d1e14b419c9dd7ddcf5704806910974b43a15f9b78e74b0",
       "download_count": 0,
-      "created_at": "2026-11-03T15:50:01Z",
-      "updated_at": "2026-11-03T15:50:01Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/manifest-android.json"
+      "created_at": "2026-12-23T08:39:25Z",
+      "updated_at": "2026-12-23T08:39:26Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/manifest-android.json"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706156770",
-      "id": 706156770,
-      "node_id": "RA_kwDOT02oOM4qFxji",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926815601",
+      "id": 926815601,
+      "node_id": "RA_kwDOT02oOM43PhVx",
       "name": "manifest-desktop.json",
       "label": "",
       "uploader": {
@@ -268,16 +272,16 @@
       "content_type": "application/json",
       "state": "uploaded",
       "size": 1222,
-      "digest": "sha256:f98ef987c83c2f784fa7d063781f1cc95f01863f04d2da1b7f8f49d2d740cb09",
+      "digest": "sha256:569020ef551b0f65bb9a4800ed1ad84726c4c010d35e7d1698e49df4eccf8a11",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:58Z",
-      "updated_at": "2026-11-03T15:49:59Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/manifest-desktop.json"
+      "created_at": "2026-12-23T08:39:22Z",
+      "updated_at": "2026-12-23T08:39:23Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/manifest-desktop.json"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706156873",
-      "id": 706156873,
-      "node_id": "RA_kwDOT02oOM4qFxlJ",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926815685",
+      "id": 926815685,
+      "node_id": "RA_kwDOT02oOM43PhXF",
       "name": "SHA256SUMS-android.txt",
       "label": "",
       "uploader": {
@@ -304,16 +308,16 @@
       "content_type": "text/plain; charset=utf-8",
       "state": "uploaded",
       "size": 210,
-      "digest": "sha256:461b5c9859c258aed905ddb678cdb652bfbfdd048b99004e21ae7f43d06dba2a",
+      "digest": "sha256:b703798ac1b35bd4e78ce1c0844b1ede4a1c09087eb33a6b8f914913ca1b5f05",
       "download_count": 0,
-      "created_at": "2026-11-03T15:50:00Z",
-      "updated_at": "2026-11-03T15:50:00Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/SHA256SUMS-android.txt"
+      "created_at": "2026-12-23T08:39:24Z",
+      "updated_at": "2026-12-23T08:39:24Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/SHA256SUMS-android.txt"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706156649",
-      "id": 706156649,
-      "node_id": "RA_kwDOT02oOM4qFxhp",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926815418",
+      "id": 926815418,
+      "node_id": "RA_kwDOT02oOM43PhS6",
       "name": "SHA256SUMS-desktop.txt",
       "label": "",
       "uploader": {
@@ -340,17 +344,17 @@
       "content_type": "text/plain; charset=utf-8",
       "state": "uploaded",
       "size": 586,
-      "digest": "sha256:2e757d6496806969582b4c2f6edc185e9b3245853bcf4f745d7b57bdab3205c3",
+      "digest": "sha256:b68508f945bdc78d37a55510da43afb77b4a32a62ce984012c54521753cfc177",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:57Z",
-      "updated_at": "2026-11-03T15:49:57Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/SHA256SUMS-desktop.txt"
+      "created_at": "2026-12-23T08:39:21Z",
+      "updated_at": "2026-12-23T08:39:22Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/SHA256SUMS-desktop.txt"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706153363",
-      "id": 706153363,
-      "node_id": "RA_kwDOT02oOM4qFwuT",
-      "name": "TuneFlow-2.13.14-linux-arm64.tar.gz",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926809534",
+      "id": 926809534,
+      "node_id": "RA_kwDOT02oOM43Pf2-",
+      "name": "TuneFlow-2.13.15-linux-arm64.tar.gz",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -375,18 +379,18 @@
       },
       "content_type": "application/x-gtar",
       "state": "uploaded",
-      "size": 124137444,
-      "digest": "sha256:2233fc3dde7c93ad5446cc42cdf5421b0d7fcc49fc5133a8c0781bfe40193d87",
+      "size": 124137320,
+      "digest": "sha256:5f4507fa858ad68a0c14a78c713daf4431612f207128aaad8f85a9e2485d5d8d",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:02Z",
-      "updated_at": "2026-11-03T15:49:08Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-2.13.14-linux-arm64.tar.gz"
+      "created_at": "2026-12-23T08:38:02Z",
+      "updated_at": "2026-12-23T08:38:07Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-2.13.15-linux-arm64.tar.gz"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706153804",
-      "id": 706153804,
-      "node_id": "RA_kwDOT02oOM4qFw1M",
-      "name": "TuneFlow-2.13.14-linux-x64.tar.gz",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926809867",
+      "id": 926809867,
+      "node_id": "RA_kwDOT02oOM43Pf8L",
+      "name": "TuneFlow-2.13.15-linux-x64.tar.gz",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -411,18 +415,18 @@
       },
       "content_type": "application/x-gtar",
       "state": "uploaded",
-      "size": 123795536,
-      "digest": "sha256:ce33e8b827f4057c84589c2d1a8deacd3a3072dabe891943a518d2440a7c0cf6",
+      "size": 123795575,
+      "digest": "sha256:fa5dbc8188966a39ed2762dd6a9f75116a328cfe3e43299bfb008432a5c72565",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:10Z",
-      "updated_at": "2026-11-03T15:49:15Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-2.13.14-linux-x64.tar.gz"
+      "created_at": "2026-12-23T08:38:08Z",
+      "updated_at": "2026-12-23T08:38:12Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-2.13.15-linux-x64.tar.gz"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706154104",
-      "id": 706154104,
-      "node_id": "RA_kwDOT02oOM4qFw54",
-      "name": "TuneFlow-2.13.14-mac-arm64.zip",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926810239",
+      "id": 926810239,
+      "node_id": "RA_kwDOT02oOM43PgB_",
+      "name": "TuneFlow-2.13.15-mac-arm64.zip",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -447,18 +451,18 @@
       },
       "content_type": "application/zip",
       "state": "uploaded",
-      "size": 120150757,
-      "digest": "sha256:a90ed948a5ac4d67afdabbf2eb4ad9f8e5e1859cf94008c5c21ca588fd05a80b",
+      "size": 120150764,
+      "digest": "sha256:9ae11d1fd5384934d75b11aebbcba3b1b369025661b035efe998a22e35294823",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:16Z",
-      "updated_at": "2026-11-03T15:49:23Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-2.13.14-mac-arm64.zip"
+      "created_at": "2026-12-23T08:38:13Z",
+      "updated_at": "2026-12-23T08:38:17Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-2.13.15-mac-arm64.zip"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706154505",
-      "id": 706154505,
-      "node_id": "RA_kwDOT02oOM4qFxAJ",
-      "name": "TuneFlow-2.13.14-mac-x64.zip",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926810596",
+      "id": 926810596,
+      "node_id": "RA_kwDOT02oOM43PgHk",
+      "name": "TuneFlow-2.13.15-mac-x64.zip",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -483,18 +487,18 @@
       },
       "content_type": "application/zip",
       "state": "uploaded",
-      "size": 127687955,
-      "digest": "sha256:c7c810951762f0f5a1ec978ce5940517b976b2dba82338324b884534196b6f18",
+      "size": 127687970,
+      "digest": "sha256:857d6f9b1ffbf37cb59dd48f1fb1a0e110d05f08c3324492bc6916319119d737",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:24Z",
-      "updated_at": "2026-11-03T15:49:30Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-2.13.14-mac-x64.zip"
+      "created_at": "2026-12-23T08:38:19Z",
+      "updated_at": "2026-12-23T08:38:23Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-2.13.15-mac-x64.zip"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706154890",
-      "id": 706154890,
-      "node_id": "RA_kwDOT02oOM4qFxGK",
-      "name": "TuneFlow-2.13.14-win-arm64.zip",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926811003",
+      "id": 926811003,
+      "node_id": "RA_kwDOT02oOM43PgN7",
+      "name": "TuneFlow-2.13.15-win-arm64.zip",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -519,18 +523,18 @@
       },
       "content_type": "application/zip",
       "state": "uploaded",
-      "size": 146299364,
-      "digest": "sha256:1d294647c48b5a54c3fc31230fc7c47c5e91c7c61aa542b268352763f9193da0",
+      "size": 146300773,
+      "digest": "sha256:aafc87695f9335fbf16c53177b2aa1acd29bc343dbb8c00e39bf748420d7b6ed",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:31Z",
-      "updated_at": "2026-11-03T15:49:39Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-2.13.14-win-arm64.zip"
+      "created_at": "2026-12-23T08:38:24Z",
+      "updated_at": "2026-12-23T08:38:31Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-2.13.15-win-arm64.zip"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706155504",
-      "id": 706155504,
-      "node_id": "RA_kwDOT02oOM4qFxPw",
-      "name": "TuneFlow-2.13.14-win-x64.zip",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926811563",
+      "id": 926811563,
+      "node_id": "RA_kwDOT02oOM43PgWr",
+      "name": "TuneFlow-2.13.15-win-x64.zip",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -555,18 +559,18 @@
       },
       "content_type": "application/zip",
       "state": "uploaded",
-      "size": 146918309,
-      "digest": "sha256:6e7ac97b1b39e6a52d339aa4a520eaeccd91346f91ec30cca8c5911bc90e4319",
+      "size": 146919106,
+      "digest": "sha256:f733554e20ff285bde423bab66270024d700659018d3615d39c5382ed397ea93",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:41Z",
-      "updated_at": "2026-11-03T15:49:47Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-2.13.14-win-x64.zip"
+      "created_at": "2026-12-23T08:38:33Z",
+      "updated_at": "2026-12-23T08:39:06Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-2.13.15-win-x64.zip"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706156144",
-      "id": 706156144,
-      "node_id": "RA_kwDOT02oOM4qFxZw",
-      "name": "TuneFlow-Android-2.13.14-arm64-v8a.apk",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926814324",
+      "id": 926814324,
+      "node_id": "RA_kwDOT02oOM43PhB0",
+      "name": "TuneFlow-Android-2.13.15-arm64-v8a.apk",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -591,18 +595,18 @@
       },
       "content_type": "application/vnd.android.package-archive",
       "state": "uploaded",
-      "size": 25501019,
-      "digest": "sha256:dc8106f3bc3a0535d6c44b311a0625991dc8e6716d2e2e56b1522f1acec56030",
+      "size": 25509211,
+      "digest": "sha256:3b2b070da2f7235d29a8a3bf0407f815c0395ef1efd9b4e5f01c63bb67c2d3ba",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:49Z",
-      "updated_at": "2026-11-03T15:49:51Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-Android-2.13.14-arm64-v8a.apk"
+      "created_at": "2026-12-23T08:39:07Z",
+      "updated_at": "2026-12-23T08:39:09Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-Android-2.13.15-arm64-v8a.apk"
     },
     {
-      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/706156390",
-      "id": 706156390,
-      "node_id": "RA_kwDOT02oOM4qFxdm",
-      "name": "TuneFlow-Android-2.13.14-universal.apk",
+      "url": "https://api.github.com/repos/appdev/TuneFlow/releases/assets/926814526",
+      "id": 926814526,
+      "node_id": "RA_kwDOT02oOM43PhE-",
+      "name": "TuneFlow-Android-2.13.15-universal.apk",
       "label": "",
       "uploader": {
         "login": "github-actions[bot]",
@@ -627,12 +631,12 @@
       },
       "content_type": "application/vnd.android.package-archive",
       "state": "uploaded",
-      "size": 36098450,
-      "digest": "sha256:91d01b5e29426929b8ab96d7604d56b6b2a04cff1633f16b0c782c31cc56ee1a",
+      "size": 36106642,
+      "digest": "sha256:c51644e10bd3f65847665349cb7d664edea2d11014e6a0ae71fccf9179c1862a",
       "download_count": 0,
-      "created_at": "2026-11-03T15:49:53Z",
-      "updated_at": "2026-11-03T15:49:56Z",
-      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.14/TuneFlow-Android-2.13.14-universal.apk"
+      "created_at": "2026-12-23T08:39:10Z",
+      "updated_at": "2026-12-23T08:39:20Z",
+      "browser_download_url": "https://github.com/appdev/TuneFlow/releases/download/TuneFlow-v2.13.15/TuneFlow-Android-2.13.15-universal.apk"
     }
   ]
 }
